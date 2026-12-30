@@ -95,7 +95,7 @@ export function CheckoutPage() {
         }),
       });
 
-      toast.success('Payment authorized successfully! Your booking is confirmed.');
+      toast.success('Demo payment recorded. Your booking is confirmed.');
       navigate(`/booking-success/${bookingId}`);
     } catch (err) {
       toast.error(err.message || 'Payment processing failed. Please try again.');
@@ -158,7 +158,7 @@ export function CheckoutPage() {
       <div className="max-w-4xl mx-auto">
         <div className="mb-8">
           <Badge variant="forest" size="sm" className="mb-2">
-            Secure Checkout
+            Checkout
           </Badge>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#191E1B] tracking-tight">
             Pay for your booking
@@ -172,13 +172,7 @@ export function CheckoutPage() {
           <div className="lg:col-span-2 space-y-6">
             <Card className="border-[#DDE4DB] shadow-sm bg-white">
               <CardHeader>
-                <CardTitle className="text-base flex items-center justify-between">
-                  <span>Payment Method</span>
-                  <div className="flex items-center gap-1 text-xs text-[#647269] font-normal">
-                    <Lock className="w-3.5 h-3.5 text-[#173D32]" />
-                    <span>256-Bit Encrypted</span>
-                  </div>
-                </CardTitle>
+                <CardTitle className="text-base">Payment Method</CardTitle>
               </CardHeader>
 
               <CardContent className="space-y-5">
@@ -190,7 +184,7 @@ export function CheckoutPage() {
                         Pay online (demo)
                       </div>
                       <p className="text-[#647269]">
-                        Supports UPI (GPay, PhonePe, Paytm), Credit/Debit Cards, and NetBanking. No real money will be charged.
+                        This is a demo payment. No real money will be charged.
                       </p>
                     </div>
 

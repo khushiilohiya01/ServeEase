@@ -352,7 +352,7 @@ export function CartCheckoutPage() {
                   <div>
                     <h4 className="text-xs font-bold text-neutral-900">Online Payment / UPI</h4>
                     <p className="text-[11px] text-neutral-500 mt-0.5">
-                      Pay now with Google Pay, PhonePe, Paytm or a card.
+                      This is a demo payment. No real money will be charged.
                     </p>
                   </div>
                 </button>
