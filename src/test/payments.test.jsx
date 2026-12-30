@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { slotToISO } from '../lib/dates';
 
 const PAID_BOOKING = 'SE-26K701';
 const COMPLETED_BOOKING = 'SE-26K702';
@@ -280,6 +281,16 @@ describe('booking success page', () => {
 
     await click('Try Again');
     expect(await screen.findByText(/you're all booked/i)).toBeInTheDocument();
+  });
+});
+
+describe('checkout page', () => {
+  it('shows the appointment in local time', async () => {
+    const scheduled_at = slotToISO('2099-01-01', '02:00 PM - 04:00 PM');
+    const { id } = await book({ scheduled_at });
+    await openPage(`/checkout/${id}`);
+    expect(await screen.findByText(/^1 Jan 2099, 0?2:00 pm$/i)).toBeInTheDocument();
+    expect(screen.queryByText(scheduled_at)).not.toBeInTheDocument();
   });
 });
 

@@ -10,7 +10,7 @@ import {
   ChevronLeft,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/apiClient';
-import { formatCurrency, formatDuration } from '../../lib/formatters';
+import { formatCurrency, formatDateTime, formatDuration } from '../../lib/formatters';
 import { getPaymentBlock } from '../../lib/payments';
 import { formatBookingSelection, getBookingPath } from '../../data/servicesData';
 import { Button } from '../../components/ui/Button';
@@ -303,7 +303,7 @@ export function CheckoutPage() {
                 <div className="space-y-2 py-1">
                   <div className="flex items-start gap-2 text-[#66716A]">
                     <Calendar className="w-3.5 h-3.5 text-[#66716A] shrink-0 mt-0.5" />
-                    <span>{booking.scheduled_at}</span>
+                    <span>{formatDateTime(booking.scheduled_at)}</span>
                   </div>
                   <div className="flex items-start gap-2 text-[#66716A]">
                     <MapPin className="w-3.5 h-3.5 text-[#66716A] shrink-0 mt-0.5" />
