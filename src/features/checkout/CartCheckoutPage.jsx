@@ -112,6 +112,7 @@ export function CartCheckoutPage() {
           scheduled_at: slotToISO(selectedDate, selectedSlot),
           notes,
           cart_items: items,
+          payment_method: paymentOption === 'pay_after' ? 'pay_after_service' : 'online',
         }),
       });
 

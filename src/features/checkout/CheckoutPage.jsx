@@ -63,6 +63,16 @@ export function CheckoutPage() {
   const handleProcessPayment = async () => {
     setIsProcessing(true);
     try {
+      if (paymentMethod === 'pay_later') {
+        await apiRequest('/payments/pay-after-service', {
+          method: 'POST',
+          body: JSON.stringify({ booking_id: booking.id }),
+        });
+        toast.success('Booking confirmed. Pay after the job is done.');
+        navigate(`/booking-success/${bookingId}`);
+        return;
+      }
+
       await apiRequest('/payments/checkout-session', {
         method: 'POST',
         body: JSON.stringify({
@@ -239,7 +249,9 @@ export function CheckoutPage() {
                     onClick={handleProcessPayment}
                     icon={Lock}
                   >
-                    Confirm & Authorize {formatCurrency(booking.total_amount)}
+                    {paymentMethod === 'pay_later'
+                      ? 'Confirm booking'
+                      : `Confirm & Authorize ${formatCurrency(booking.total_amount)}`}
                   </Button>
                   <p className="text-center text-[11px] text-[#647269] mt-2.5">
                     This is a demo, so no money is taken. By confirming you agree to the ServeEase terms.

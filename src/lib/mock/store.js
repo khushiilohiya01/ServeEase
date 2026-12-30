@@ -55,11 +55,30 @@ const SORTERS = {
   duration_asc: (a, b) => a.durationMins - b.durationMins,
 };
 
+// every booking has a payment, which stays pending until money is received
+function pendingPayment(booking) {
+  return {
+    id: booking.id,
+    booking_id: booking.id,
+    provider: null,
+    amount: booking.total_amount,
+    currency: 'INR',
+    status: 'pending',
+    created_at: booking.created_at,
+    updated_at: booking.created_at,
+  };
+}
+
+// bookings saved by older versions could have no payment
+function repairSavedBooking(booking) {
+  return booking.payment ? booking : { ...booking, payment: pendingPayment(booking) };
+}
+
 export class MockStore {
   constructor() {
     this.users = load(KEYS.users, SEED_USERS);
     this.addresses = load(KEYS.addresses, SEED_ADDRESSES);
-    this.bookings = load(KEYS.bookings, SEED_BOOKINGS);
+    this.bookings = load(KEYS.bookings, SEED_BOOKINGS).map(repairSavedBooking);
 
     const sessionUserId = localStorage.getItem(KEYS.sessionUserId);
     this.user = getAuthToken() && sessionUserId
@@ -189,7 +208,7 @@ export class MockStore {
 
   // bookings
 
-  createBooking({ service_id, bhk, quantity, address_id, scheduled_at, notes, custom_address, cart_items }) {
+  createBooking({ service_id, bhk, quantity, address_id, scheduled_at, notes, custom_address, cart_items, payment_method }) {
     const user = this.requireUser();
     const serviceId = service_id ?? cart_items?.[0]?.serviceId;
     if (!serviceId) throw new ApiError('No service selected', 400);
@@ -229,9 +248,10 @@ export class MockStore {
       notes: notes || '',
       created_at: now(),
       updated_at: now(),
-      payment: null,
     };
+    booking.payment = pendingPayment(booking);
     this.bookings.unshift(booking);
+    if (payment_method === 'pay_after_service') return this.confirmPayAfterService(booking.id);
     save(KEYS.bookings, this.bookings);
     return booking;
   }
@@ -274,6 +294,18 @@ export class MockStore {
     };
   }
 
+  // the visit goes ahead, but nothing has been paid yet
+  confirmPayAfterService(bookingId) {
+    const booking = this.getBooking(bookingId);
+    if (booking.payment.status === 'pending') {
+      booking.payment = { ...booking.payment, provider: 'pay_after_service', updated_at: now() };
+      booking.status = 'confirmed';
+      booking.updated_at = now();
+    }
+    save(KEYS.bookings, this.bookings);
+    return booking;
+  }
+
   confirmPayment(bookingId, { provider, order_id, payment_id } = {}) {
     const booking = this.getBooking(bookingId);
     const payment = {
@@ -295,9 +327,10 @@ export class MockStore {
     return { booking, payment };
   }
 
-  // payments live on their booking, so they can't drift out of sync
+  // payments live on their booking, so they can't drift out of sync;
+  // only payments that really happened are listed
   listPayments() {
-    return this.listBookings().map((b) => b.payment).filter(Boolean);
+    return this.listBookings().map((b) => b.payment).filter((p) => p.status === 'succeeded');
   }
 
   getPayment(id) {
