@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Clock,
@@ -12,12 +12,13 @@ import {
   Minus,
   Info,
 } from 'lucide-react';
-import { apiRequest } from '../../lib/apiClient';
+import { useApiData } from '../../lib/useApiData';
 import { formatDuration } from '../../lib/formatters';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Card, CardContent } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { useCart } from '../../context/CartContext';
 import { formatPricingDisplay, getBhkSizes, getBookingPath, getServiceNumericPrice, normalizeBhk, normalizeQuantity } from '../../data/servicesData';
@@ -27,29 +28,10 @@ export function ServiceDetailPage() {
   const { serviceId } = useParams();
   const navigate = useNavigate();
   const { addToCart, items, selectedBhk, setSelectedBhk } = useCart();
-  const [service, setService] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data: service, error, isLoading, retry } = useApiData(`/services/${serviceId}`);
   const [isAdded, setIsAdded] = useState(false);
-  const [unitQuantity, setUnitQuantity] = useState(1);
-
-  useEffect(() => {
-    async function fetchDetail() {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const res = await apiRequest(`/services/${serviceId}`);
-        const data = res?.data || null;
-        setService(data);
-        setUnitQuantity(normalizeQuantity(data?.pricing));
-      } catch (err) {
-        setError(err.message || 'Service not found');
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    fetchDetail();
-  }, [serviceId]);
+  const [chosenQuantity, setChosenQuantity] = useState(null);
+  const unitQuantity = normalizeQuantity(service?.pricing, chosenQuantity);
 
   const handleAddToCart = () => {
     if (!service) return;
@@ -81,13 +63,26 @@ export function ServiceDetailPage() {
     );
   }
 
-  if (error || !service) {
+  if (error && error.status !== 404) {
     return (
       <div className="container-custom py-16">
         <ErrorState
-          title="Service Unavailable"
-          description={error || 'The requested service could not be found.'}
-          onRetry={() => navigate('/services')}
+          title="We couldn't load this service"
+          description="Check your connection and try again."
+          onRetry={retry}
+        />
+      </div>
+    );
+  }
+
+  if (!service) {
+    return (
+      <div className="container-custom py-16">
+        <EmptyState
+          title="Service not found"
+          description="This service doesn't exist, or the link is wrong."
+          actionLabel="Browse Services"
+          onAction={() => navigate('/services')}
         />
       </div>
     );
@@ -277,7 +272,7 @@ export function ServiceDetailPage() {
                   <div className="flex items-center gap-3">
                     <button
                       type="button"
-                      onClick={() => setUnitQuantity((prev) => Math.max((pricing.min || 1), prev - 1))}
+                      onClick={() => setChosenQuantity(Math.max((pricing.min || 1), unitQuantity - 1))}
                       className="w-9 h-9 rounded-xl border border-[#DDE4DB] bg-white hover:bg-[#F7F8F4] flex items-center justify-center text-[#191E1B] font-bold cursor-pointer transition-colors"
                       aria-label="Decrease quantity"
                     >
@@ -288,7 +283,7 @@ export function ServiceDetailPage() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => setUnitQuantity((prev) => prev + 1)}
+                      onClick={() => setChosenQuantity(unitQuantity + 1)}
                       className="w-9 h-9 rounded-xl border border-[#DDE4DB] bg-white hover:bg-[#F7F8F4] flex items-center justify-center text-[#191E1B] font-bold cursor-pointer transition-colors"
                       aria-label="Increase quantity"
                     >

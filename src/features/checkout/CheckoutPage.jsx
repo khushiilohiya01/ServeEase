@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useState } from 'react';
+import { useParams, useNavigate, Link, Navigate } from 'react-router-dom';
 import {
   CreditCard,
   ShieldCheck,
@@ -10,12 +10,14 @@ import {
   ChevronLeft,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/apiClient';
+import { useApiData } from '../../lib/useApiData';
 import { formatCurrency, formatDateTime, formatDuration } from '../../lib/formatters';
 import { canPayOnline, getPaymentBlock } from '../../lib/payments';
 import { formatBookingSelection, getBookingPath } from '../../data/servicesData';
 import { Button } from '../../components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { Input } from '../../components/ui/Input';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ServiceSpotIllustration } from '../../components/illustrations/ServiceSpotIllustration';
@@ -27,8 +29,7 @@ export function CheckoutPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const [booking, setBooking] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: booking, error, isLoading, retry } = useApiData(`/bookings/${bookingId}`);
   const [isProcessing, setIsProcessing] = useState(false);
   const [chosenMethod, setChosenMethod] = useState('card_sandbox');
 
@@ -38,28 +39,6 @@ export function CheckoutPage() {
     expiry: '12/28',
     cvv: '•••',
   });
-
-  useEffect(() => {
-    async function loadBooking() {
-      setIsLoading(true);
-      try {
-        const res = await apiRequest(`/bookings/${bookingId}`);
-        const data = res?.data;
-        setBooking(data);
-
-        // already paid, nothing to do here
-        if (data?.payment?.status === 'succeeded' && !getPaymentBlock(data)) {
-          navigate(`/booking-success/${bookingId}`, { replace: true });
-        }
-      } catch (err) {
-        toast.error(err.message || 'Unable to load booking details');
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    loadBooking();
-  }, [bookingId, navigate]);
 
   const offerOnline = canPayOnline(booking?.total_amount);
   const paymentMethod = offerOnline ? chosenMethod : 'pay_later';
@@ -119,6 +98,18 @@ export function CheckoutPage() {
     );
   }
 
+  if (error && error.status !== 404) {
+    return (
+      <div className="container-custom py-16">
+        <ErrorState
+          title="We couldn't load this booking"
+          description="Check your connection and try again."
+          onRetry={retry}
+        />
+      </div>
+    );
+  }
+
   if (!booking) {
     return (
       <div className="container-custom py-16 text-center">
@@ -141,6 +132,11 @@ export function CheckoutPage() {
         </Link>
       </div>
     );
+  }
+
+  // already paid, nothing to do here
+  if (booking.payment?.status === 'succeeded') {
+    return <Navigate to={`/booking-success/${bookingId}`} replace />;
   }
 
   return (

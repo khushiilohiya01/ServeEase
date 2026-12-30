@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   Calendar,
@@ -10,12 +10,14 @@ import {
   CreditCard,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/apiClient';
+import { useApiData } from '../../lib/useApiData';
 import { formatCurrency, formatDateTime, getStatusBadgeVariant } from '../../lib/formatters';
 import { canPayOnline, getAmountLabel } from '../../lib/payments';
 import { formatBookingSelection } from '../../data/servicesData';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { Modal } from '../../components/ui/Modal';
 import { DateSlotPicker } from '../../components/booking/DateSlotPicker';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -26,8 +28,7 @@ import { addDays, isSlotInPast, slotToISO, toDateKey } from '../../lib/dates';
 export function BookingDetailPage() {
   const { bookingId } = useParams();
 
-  const [booking, setBooking] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: booking, error, isLoading, retry, setData: setBooking } = useApiData(`/bookings/${bookingId}`);
 
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
   const [rescheduleDate, setRescheduleDate] = useState(() => toDateKey(addDays(new Date(), 2)));
@@ -35,21 +36,6 @@ export function BookingDetailPage() {
   const [isUpdating, setIsUpdating] = useState(false);
 
   const [isCancelOpen, setIsCancelOpen] = useState(false);
-
-  useEffect(() => {
-    async function loadBooking() {
-      setIsLoading(true);
-      try {
-        const res = await apiRequest(`/bookings/${bookingId}`);
-        setBooking(res?.data);
-      } catch (err) {
-        toast.error(err.message || 'Error loading booking');
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadBooking();
-  }, [bookingId]);
 
   const handleConfirmReschedule = async () => {
     if (isSlotInPast(rescheduleDate, rescheduleSlot)) {
@@ -65,7 +51,7 @@ export function BookingDetailPage() {
           scheduled_at: newScheduledAt,
         }),
       });
-      setBooking(res?.data);
+      setBooking(() => res?.data);
       setIsRescheduleOpen(false);
       toast.success('Appointment successfully rescheduled!');
     } catch (err) {
@@ -83,7 +69,7 @@ export function BookingDetailPage() {
         body: JSON.stringify({ status: 'cancelled' }),
       });
       const cancelled = res?.data;
-      setBooking(cancelled);
+      setBooking(() => cancelled);
       setIsCancelOpen(false);
       toast.success(
         cancelled?.payment?.status === 'refunded'
@@ -102,6 +88,18 @@ export function BookingDetailPage() {
       <div className="container-custom py-12 space-y-6">
         <Skeleton className="h-6 w-32" />
         <Skeleton className="h-64 rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (error && error.status !== 404) {
+    return (
+      <div className="container-custom py-16">
+        <ErrorState
+          title="We couldn't load this booking"
+          description="Check your connection and try again."
+          onRetry={retry}
+        />
       </div>
     );
   }
