@@ -213,7 +213,8 @@ export function CartCheckoutPage() {
                 </div>
               </form>
             ) : (
-              <div className="space-y-2">
+              <fieldset className="min-w-0 space-y-2">
+                <legend className="sr-only">Saved Addresses</legend>
                 {addresses.map((addr) => (
                   <label
                     key={addr.id}
@@ -247,7 +248,7 @@ export function CartCheckoutPage() {
                     </div>
                   </label>
                 ))}
-              </div>
+              </fieldset>
             )}
           </Card>
 

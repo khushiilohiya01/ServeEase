@@ -318,24 +318,30 @@ export function BookingWizardPage() {
                     {addressesLoad.isLoading && <Skeleton className="h-20 rounded-xl" />}
 
                     {!addressesLoad.isLoading && !isAddingNewAddress && addresses.length > 0 && (
-                      <div className="space-y-3">
-                        <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700">
+                      <fieldset className="min-w-0 space-y-3">
+                        <legend className="block text-xs font-semibold uppercase tracking-wider text-neutral-700">
                           Saved Addresses
-                        </label>
+                        </legend>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {addresses.map((addr) => {
                             const isSelected = selectedAddressId === addr.id;
                             return (
-                              <div
+                              <label
                                 key={addr.id}
-                                onClick={() => setChosenAddressId(addr.id)}
-                                className={`p-4 rounded-xl border transition-all cursor-pointer relative ${
+                                className={`block p-4 rounded-xl border transition-all cursor-pointer relative has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#173D32] ${
                                   isSelected
                                     ? 'border-teal-700 bg-teal-50/30 ring-2 ring-teal-700/20'
                                     : 'border-neutral-200 bg-white hover:border-neutral-300'
                                 }`}
                               >
-                                <div className="flex items-start justify-between">
+                                <input
+                                  type="radio"
+                                  name="address"
+                                  checked={isSelected}
+                                  onChange={() => setChosenAddressId(addr.id)}
+                                  className="sr-only"
+                                />
+                                <span className="flex items-start justify-between">
                                   <span className="text-xs font-bold text-neutral-900">
                                     {addr.label}
                                   </span>
@@ -344,16 +350,16 @@ export function BookingWizardPage() {
                                       <Check className="w-3 h-3" />
                                     </span>
                                   )}
-                                </div>
-                                <p className="text-xs text-neutral-600 mt-1 line-clamp-1">{addr.line1}</p>
-                                <p className="text-[11px] text-neutral-400">
+                                </span>
+                                <span className="text-xs text-neutral-600 mt-1 line-clamp-1">{addr.line1}</span>
+                                <span className="block text-[11px] text-neutral-400">
                                   {addr.city}, {addr.state} {addr.postal_code}
-                                </p>
-                              </div>
+                                </span>
+                              </label>
                             );
                           })}
                         </div>
-                      </div>
+                      </fieldset>
                     )}
 
                     {!addressesLoad.isLoading && isAddingNewAddress && (
