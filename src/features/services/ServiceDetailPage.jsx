@@ -20,7 +20,7 @@ import { Card, CardContent } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { useCart } from '../../context/CartContext';
-import { formatPricingDisplay, getBhkSizes, getServiceNumericPrice, normalizeBhk, normalizeQuantity } from '../../data/servicesData';
+import { formatPricingDisplay, getBhkSizes, getBookingPath, getServiceNumericPrice, normalizeBhk, normalizeQuantity } from '../../data/servicesData';
 import { ServiceSpotIllustration } from '../../components/illustrations/ServiceSpotIllustration';
 
 export function ServiceDetailPage() {
@@ -314,7 +314,7 @@ export function ServiceDetailPage() {
               </div>
 
               <div className="pt-2 space-y-3">
-                <Link to={`/booking/${service.id}`} className="block">
+                <Link to={getBookingPath(service, bhk, unitQuantity)} className="block">
                   <Button
                     variant="primary"
                     size="lg"

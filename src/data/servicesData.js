@@ -785,6 +785,16 @@ export function normalizeQuantity(pricing, quantity) {
   return Math.max(count, min);
 }
 
+// Link to the booking page. The choice lives in the URL so it survives a refresh or login.
+export function getBookingPath(service, size, quantity) {
+  const params = new URLSearchParams();
+  const bhk = normalizeBhk(service.pricing, size);
+  if (bhk) params.set('size', bhk);
+  if (service.pricing?.kind === 'per_unit') params.set('quantity', normalizeQuantity(service.pricing, quantity));
+  const query = params.toString();
+  return `/booking/${service.id}${query ? `?${query}` : ''}`;
+}
+
 export function formatPricingDisplay(pricing, selectedBhk = '2BHK') {
   if (!pricing) return 'Price on request';
 

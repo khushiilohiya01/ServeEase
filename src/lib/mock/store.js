@@ -1,4 +1,4 @@
-import { SERVICES, getServiceNumericPrice } from '../../data/servicesData';
+import { SERVICES, getServiceNumericPrice, normalizeBhk, normalizeQuantity } from '../../data/servicesData';
 import { priceBreakdown } from '../pricing';
 import { ApiError } from '../apiError';
 import { getAuthToken, setAuthToken } from '../authToken';
@@ -189,7 +189,7 @@ export class MockStore {
 
   // bookings
 
-  createBooking({ service_id, address_id, scheduled_at, notes, custom_address, cart_items }) {
+  createBooking({ service_id, bhk, quantity, address_id, scheduled_at, notes, custom_address, cart_items }) {
     const user = this.requireUser();
     const serviceId = service_id ?? cart_items?.[0]?.serviceId;
     if (!serviceId) throw new ApiError('No service selected', 400);
@@ -200,12 +200,11 @@ export class MockStore {
     if (!address) throw new ApiError('Please choose a service address', 400);
 
     // price comes from the catalogue, never from what the client sends
-    const itemsSubtotal = cart_items?.length
-      ? cart_items.reduce(
-          (sum, item) => sum + getServiceNumericPrice(this.getService(item.serviceId), item.bhk || undefined, item.quantity),
-          0
-        )
-      : getServiceNumericPrice(service);
+    const lines = cart_items?.length ? cart_items : [{ serviceId, bhk, quantity }];
+    const itemsSubtotal = lines.reduce(
+      (sum, item) => sum + getServiceNumericPrice(this.getService(item.serviceId), item.bhk, item.quantity),
+      0
+    );
     const { subtotal, tax, platformFee, total } = priceBreakdown(itemsSubtotal);
 
     const booking = {
@@ -215,6 +214,9 @@ export class MockStore {
       service: cart_items?.length > 1
         ? { ...service, name: `${cart_items[0].name} (+${cart_items.length - 1} more)`, cart_items }
         : service,
+      // for a cart, these describe its first service
+      bhk: normalizeBhk(service.pricing, lines[0].bhk),
+      quantity: normalizeQuantity(service.pricing, lines[0].quantity),
       address_id: address.id,
       address_snapshot: { ...address },
       scheduled_at: scheduled_at || now(),

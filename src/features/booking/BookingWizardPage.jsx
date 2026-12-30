@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Plus,
@@ -11,6 +11,7 @@ import {
 import { apiRequest } from '../../lib/apiClient';
 import { getAddressError, getChosenArea } from '../../lib/address';
 import { TIME_SLOTS } from '../../lib/constants';
+import { normalizeBhk, normalizeQuantity } from '../../data/servicesData';
 import { firstOpenSlot, isSlotInPast, slotToISO } from '../../lib/dates';
 import { BookingStepper } from '../../components/booking/BookingStepper';
 import { DateSlotPicker } from '../../components/booking/DateSlotPicker';
@@ -27,6 +28,7 @@ import { describeGeoError, getCurrentCoords, reverseGeocode } from '../../lib/ge
 
 export function BookingWizardPage() {
   const { serviceId } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const [service, setService] = useState(null);
@@ -138,6 +140,10 @@ export function BookingWizardPage() {
     }
   };
 
+  // the URL can be edited by hand, so only use a size and quantity the service has
+  const bhk = normalizeBhk(service?.pricing, searchParams.get('size'));
+  const quantity = normalizeQuantity(service?.pricing, searchParams.get('quantity'));
+
   // while the new address form is open, that's the address being booked
   const currentSelectedAddress = isAddingNewAddress
     ? newAddress.line1.trim() && newAddress
@@ -173,6 +179,8 @@ export function BookingWizardPage() {
     try {
       const payload = {
         service_id: service.id,
+        bhk,
+        quantity,
         address_id: isAddingNewAddress ? null : selectedAddressId,
         scheduled_at: slotToISO(selectedDate, selectedSlot),
         notes,
@@ -539,6 +547,8 @@ export function BookingWizardPage() {
         <div>
           <PriceSummary
             service={service}
+            bhk={bhk}
+            quantity={quantity}
             scheduledDate={selectedDate}
             scheduledSlot={selectedSlot}
             address={currentSelectedAddress}

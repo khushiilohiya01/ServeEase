@@ -7,6 +7,8 @@ import { ServiceSpotIllustration } from '../illustrations/ServiceSpotIllustratio
 
 export function PriceSummary({
   service,
+  bhk,
+  quantity,
   scheduledDate,
   scheduledSlot,
   address,
@@ -14,7 +16,10 @@ export function PriceSummary({
 }) {
   if (!service) return null;
 
-  const basePrice = getServiceNumericPrice(service);
+  const basePrice = getServiceNumericPrice(service, bhk, quantity);
+  const { kind, unitLabel } = service.pricing;
+  const units = kind === 'per_unit' && `${quantity} ${unitLabel}${quantity > 1 && unitLabel !== 'sq ft' ? 's' : ''}`;
+  const selection = bhk || units;
   const { tax: taxes, platformFee: fee, total: beforeDiscount } = priceBreakdown(basePrice);
   const total = Math.max(0, beforeDiscount - couponDiscount);
 
@@ -35,6 +40,7 @@ export function PriceSummary({
           <div className="min-w-0">
             <h4 className="text-xs font-bold text-neutral-900 line-clamp-1">{service.name}</h4>
             <p className="text-[11px] text-neutral-500 mt-0.5">Est. {formatDuration(service.durationMins)}</p>
+            {selection && <p className="text-[11px] text-neutral-500 mt-0.5">{selection}</p>}
             <span className="inline-block mt-1 text-xs font-bold text-teal-700">
               {formatCurrency(basePrice)}
             </span>

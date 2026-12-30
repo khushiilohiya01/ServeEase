@@ -4,7 +4,7 @@ import { Check, Clock, Plus } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { formatDuration } from '../../lib/formatters';
 import { useCart } from '../../context/CartContext';
-import { formatPricingDisplay, getBhkSizes, normalizeBhk } from '../../data/servicesData';
+import { formatPricingDisplay, getBhkSizes, getBookingPath, normalizeBhk } from '../../data/servicesData';
 import { ServiceSpotIllustration } from '../illustrations/ServiceSpotIllustration';
 
 export function ServiceCard({ service }) {
@@ -82,7 +82,7 @@ export function ServiceCard({ service }) {
           </div>
 
           <div className="flex items-center gap-2">
-            <Link to={`/booking/${id}`} className="flex-1">
+            <Link to={getBookingPath(service, selectedBhk)} className="flex-1">
               <button
                 type="button"
                 className="btn-shine w-full py-2 text-xs font-bold rounded-xl bg-[#173D32] hover:bg-[#245544] text-white transition-all duration-200 cursor-pointer shadow-2xs hover:shadow-md active:scale-95 text-center"
