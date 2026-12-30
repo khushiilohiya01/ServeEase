@@ -92,7 +92,7 @@ export function PaymentsPage() {
                 {payments.map((p) => (
                   <tr key={p.id} className="hover:bg-neutral-50/50 transition-colors">
                     <td className="py-4 px-4 sm:px-6 font-mono font-medium text-neutral-900">
-                      {p.provider_payment_id || `txn_${p.id}`}
+                      {p.provider_payment_id || 'Not available'}
                     </td>
                     <td className="py-4 px-4">
                       <Link

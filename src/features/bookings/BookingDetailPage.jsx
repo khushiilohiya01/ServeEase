@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../../lib/apiClient';
 import { formatCurrency, formatDateTime, getStatusBadgeVariant } from '../../lib/formatters';
+import { getAmountLabel } from '../../lib/payments';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
@@ -115,6 +116,9 @@ export function BookingDetailPage() {
   }
 
   const badge = getStatusBadgeVariant(booking.status);
+  const payment = booking.payment;
+  const wasPaid = payment?.status === 'succeeded' || payment?.status === 'refunded';
+  const notPaidText = payment?.status === 'cancelled' ? 'Not charged' : 'Not paid yet';
   const canModify = booking.status === 'confirmed' || booking.status === 'pending';
 
   return (
@@ -239,20 +243,20 @@ export function BookingDetailPage() {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 bg-[#F7F7F2] rounded-xl border border-[#DDE3DA]">
                 <div>
                   <span className="text-[#66716A] block font-medium">Gateway Provider</span>
-                  <span className="font-bold text-neutral-800">
-                    {booking.payment?.provider || 'Stripe Sandbox Demo'}
+                  <span className="font-bold text-neutral-800 capitalize">
+                    {payment?.provider?.replace(/_/g, ' ') || notPaidText}
                   </span>
                 </div>
                 <div>
                   <span className="text-[#66716A] block font-medium">Transaction ID</span>
                   <span className="font-mono text-neutral-800 font-semibold truncate block">
-                    {booking.payment?.provider_payment_id || `pay_${booking.id}`}
+                    {(wasPaid && payment.provider_payment_id) || notPaidText}
                   </span>
                 </div>
                 <div>
                   <span className="text-[#66716A] block font-medium">Processed At</span>
                   <span className="font-semibold text-neutral-800">
-                    {formatDateTime(booking.payment?.paid_at || booking.payment?.created_at || booking.created_at)}
+                    {wasPaid ? formatDateTime(payment.paid_at || payment.created_at) : notPaidText}
                   </span>
                 </div>
               </div>
@@ -271,7 +275,7 @@ export function BookingDetailPage() {
                   <span className="font-medium text-neutral-900">{formatCurrency(booking.platform_fee || 49)}</span>
                 </div>
                 <div className="pt-2 border-t border-[#DDE3DA] flex justify-between text-sm font-bold text-neutral-900">
-                  <span>Total Amount Paid</span>
+                  <span>{getAmountLabel(payment)}</span>
                   <span className="text-base font-bold text-[#173D32]">
                     {formatCurrency(booking.total_amount)}
                   </span>

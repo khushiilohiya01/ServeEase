@@ -4,3 +4,14 @@ export function getPaymentBlock(booking) {
     ? `This booking is ${booking.status}, so it can't be paid.`
     : null;
 }
+
+const AMOUNT_LABELS = {
+  succeeded: 'Total Paid',
+  refunded: 'Refunded (simulated)',
+  cancelled: 'Not charged',
+};
+
+// what to call a booking's total, depending on whether it has been paid
+export function getAmountLabel(payment) {
+  return AMOUNT_LABELS[payment?.status] ?? 'Amount due';
+}

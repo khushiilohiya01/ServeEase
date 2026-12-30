@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../../lib/apiClient';
 import { formatCurrency, formatDateTime, getStatusBadgeVariant } from '../../lib/formatters';
+import { getAmountLabel } from '../../lib/payments';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
@@ -156,7 +157,7 @@ export function BookingsListPage() {
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between md:justify-end gap-4 pt-3 md:pt-0 border-t md:border-t-0 border-[#DDE3DA]/60">
                         <div>
                           <span className="text-[11px] text-neutral-400 font-medium block">
-                            Total Paid
+                            {getAmountLabel(b.payment)}
                           </span>
                           <span className="text-lg font-bold text-neutral-900">
                             {formatCurrency(b.total_amount)}

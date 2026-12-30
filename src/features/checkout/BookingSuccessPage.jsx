@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   CheckCircle2,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../../lib/apiClient';
 import { formatCurrency, formatDateTime } from '../../lib/formatters';
+import { getAmountLabel } from '../../lib/payments';
 import { Button } from '../../components/ui/Button';
 import { Card, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -82,6 +83,11 @@ export function BookingSuccessPage() {
     );
   }
 
+  // only a confirmed booking has something to celebrate
+  if (booking && ['pending', 'cancelled'].includes(booking.status)) {
+    return <Navigate to={`/bookings/${booking.id}`} replace />;
+  }
+
   return (
     <div className="container-custom py-12 sm:py-20 flex justify-center">
       <div className="w-full max-w-2xl">
@@ -108,11 +114,11 @@ export function BookingSuccessPage() {
               <div>
                 <span className="text-neutral-400 block font-medium">Payment Status</span>
                 <span className="font-bold text-emerald-600">
-                  {booking?.payment?.status?.toUpperCase() || 'CONFIRMED'}
+                  {booking?.payment?.status?.toUpperCase() || 'PENDING'}
                 </span>
               </div>
               <div>
-                <span className="text-neutral-400 block font-medium">Total Paid</span>
+                <span className="text-neutral-400 block font-medium">{getAmountLabel(booking?.payment)}</span>
                 <span className="font-bold text-neutral-900">
                   {formatCurrency(booking?.total_amount || 0)}
                 </span>

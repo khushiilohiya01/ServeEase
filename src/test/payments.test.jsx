@@ -203,3 +203,43 @@ describe('cancelling a booking', () => {
     expect((await getBooking(PAID_BOOKING)).payment.status).toBe('refunded');
   });
 });
+
+describe('unpaid bookings', () => {
+  it('show the amount due and no transaction id until paid', async () => {
+    const { id } = await book({ payment_method: 'pay_after_service' });
+    await openPage(`/bookings/${id}`);
+    expect(await screen.findByText('Amount due')).toBeInTheDocument();
+    expect(screen.queryByText(/paid$/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^pay_/)).not.toBeInTheDocument();
+
+    await payOnline(id, 'pay_real');
+    cleanup();
+    await openPage(`/bookings/${id}`);
+    expect(await screen.findByText('pay_real')).toBeInTheDocument();
+    expect(screen.getByText('Total Paid')).toBeInTheDocument();
+    expect(screen.queryByText('Amount due')).not.toBeInTheDocument();
+  });
+
+  it('are labelled by payment status in the bookings list', async () => {
+    await book();
+    const { id } = await book({ service_id: 'sofa-cleaning' });
+    await setStatus(id, 'cancelled');
+    await openPage('/bookings');
+    expect(await screen.findAllByText('Total Paid')).toHaveLength(2);
+    expect(screen.getAllByText(/^(Amount due|Not charged)$/)).toHaveLength(2);
+  });
+
+  it('show the amount due on the booking success page', async () => {
+    const { id } = await book({ payment_method: 'pay_after_service' });
+    await openPage(`/booking-success/${id}`);
+    expect(await screen.findByText('Amount due')).toBeInTheDocument();
+    expect(screen.getByText('PENDING')).toBeInTheDocument();
+  });
+
+  it('do not open the success page before they are confirmed', async () => {
+    const { id } = await book();
+    await openPage(`/booking-success/${id}`);
+    expect(await screen.findByText(`Booking ${id}`)).toBeInTheDocument();
+    expect(screen.queryByText(/you're all booked/i)).not.toBeInTheDocument();
+  });
+});
