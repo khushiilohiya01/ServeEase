@@ -61,7 +61,11 @@ describe('carpet cleaning price', () => {
     });
     const { data } = await apiRequest('/bookings', {
       method: 'POST',
-      body: JSON.stringify({ address_id: 1, cart_items: [{ serviceId: 'carpet-cleaning', quantity: 50, price: 1 }] }),
+      body: JSON.stringify({
+        address_id: 1,
+        scheduled_at: '2099-01-01T10:00:00.000Z',
+        cart_items: [{ serviceId: 'carpet-cleaning', quantity: 50, price: 1 }],
+      }),
     });
     expect(data.subtotal).toBe(1500);
   });

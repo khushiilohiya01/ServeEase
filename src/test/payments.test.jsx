@@ -9,7 +9,9 @@ let apiRequest;
 
 const send = (method, path, body) => apiRequest(path, { method, body: JSON.stringify(body) });
 const getBooking = async (id) => (await apiRequest(`/bookings/${id}`)).data;
-const book = async (fields) => (await send('POST', '/bookings', { service_id: 'tap-leaking', address_id: 1, ...fields })).data;
+const book = async (fields) => (await send('POST', '/bookings', {
+  service_id: 'tap-leaking', address_id: 1, scheduled_at: '2099-01-01T10:00:00.000Z', ...fields,
+})).data;
 const payOnline = (id, payment_id = 'pay_1') => send('POST', '/payments/confirm', { booking_id: id, payment_id });
 const payAfter = (id) => send('POST', '/payments/pay-after-service', { booking_id: id });
 const setStatus = (id, status) => send('PATCH', `/bookings/${id}`, { status });

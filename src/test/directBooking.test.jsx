@@ -141,6 +141,7 @@ describe('mock store price', () => {
       method: 'POST',
       body: JSON.stringify({
         service_id: 'full-home-cleaning', address_id: 1, bhk: '3BHK', quantity: 50, price: 1, subtotal: 1, total_amount: 1,
+        scheduled_at: '2099-01-01T10:00:00.000Z',
       }),
     });
     expect(data).toMatchObject({ bhk: '3BHK', quantity: 1, subtotal: 4999, total_amount: 5298 });

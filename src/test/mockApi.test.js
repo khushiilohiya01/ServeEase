@@ -56,7 +56,7 @@ describe('mock api: response shapes', () => {
 
 describe('mock api: bookings', () => {
   it('books the service that was actually picked', async () => {
-    const { data } = await post('/bookings', { service_id: 'tap-leaking', address_id: 1 });
+    const { data } = await post('/bookings', { service_id: 'tap-leaking', address_id: 1, scheduled_at: '2099-01-01T10:00:00.000Z' });
     expect(data.service_id).toBe('tap-leaking');
   });
 
@@ -65,6 +65,7 @@ describe('mock api: bookings', () => {
       service_id: 'ac-service-jet-wash',
       address_id: 1,
       custom_total: 1,
+      scheduled_at: '2099-01-01T10:00:00.000Z',
     });
     expect(data.subtotal).toBe(599);
     expect(data.tax_amount).toBe(30);
@@ -72,7 +73,21 @@ describe('mock api: bookings', () => {
   });
 
   it('refuses to book without an address instead of inventing one', async () => {
-    await expect(post('/bookings', { service_id: 'tap-leaking', address_id: 999 })).rejects.toThrow(/address/i);
+    await expect(post('/bookings', { service_id: 'tap-leaking', address_id: 999, scheduled_at: '2099-01-01T10:00:00.000Z' })).rejects.toThrow(/address/i);
+  });
+
+  it.each([
+    [undefined, 'Please choose a valid date and time.'],
+    [null, 'Please choose a valid date and time.'],
+    ['tomorrow', 'Please choose a valid date and time.'],
+    ['2099-02-31T10:00:00.000Z', 'Please choose a valid date and time.'],
+    ['2020-01-01T10:00:00.000Z', 'That time has already passed. Please choose a later one.'],
+  ])('refuses to book for the time %j and saves nothing', async (scheduled_at, message) => {
+    const custom_address = { line1: '12 Hill Road', city: 'Mumbai', state: 'Maharashtra', postal_code: '400050' };
+    await expect(post('/bookings', { service_id: 'tap-leaking', custom_address, scheduled_at }))
+      .rejects.toMatchObject({ status: 400, message });
+    expect((await apiRequest('/bookings')).data).toHaveLength(2);
+    expect((await apiRequest('/addresses')).data).toHaveLength(2);
   });
 
   it('can open the seeded bookings that use string ids', async () => {
@@ -105,7 +120,9 @@ describe('mock api: rescheduling a booking', () => {
   }
 
   it('moves pending and confirmed bookings to a later time', async () => {
-    const { data: pending } = await post('/bookings', { service_id: 'tap-leaking', address_id: 1 });
+    const { data: pending } = await post('/bookings', {
+      service_id: 'tap-leaking', address_id: 1, scheduled_at: hoursFromNow(24),
+    });
     for (const [id, status] of [[pending.id, 'pending'], [CONFIRMED, 'confirmed']]) {
       const scheduled_at = hoursFromNow(48);
       await update(id, { scheduled_at });

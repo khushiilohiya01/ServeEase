@@ -239,6 +239,8 @@ export class MockStore {
     const serviceId = service_id ?? cart_items?.[0]?.serviceId;
     if (!serviceId) throw new ApiError('No service selected', 400);
     const service = this.getService(serviceId);
+    // before the address, so a refused booking doesn't save a new one
+    checkNewTime(scheduled_at);
 
     let address = this.addresses.find((a) => sameId(a.id, address_id) && a.user_id === user.id);
     if (!address && custom_address?.line1) address = this.addAddress(custom_address);
@@ -273,7 +275,7 @@ export class MockStore {
       quantity: lines[0].quantity,
       address_id: address.id,
       address_snapshot: { ...address },
-      scheduled_at: scheduled_at || now(),
+      scheduled_at,
       status: 'pending',
       subtotal,
       discount_amount: 0,
