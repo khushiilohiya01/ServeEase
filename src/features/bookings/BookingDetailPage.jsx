@@ -283,7 +283,7 @@ export function BookingDetailPage() {
                 </div>
                 <div className="flex justify-between">
                   <span>Platform & Insurance Fee</span>
-                  <span className="font-medium text-neutral-900">{formatCurrency(booking.platform_fee || 49)}</span>
+                  <span className="font-medium text-neutral-900">{formatCurrency(booking.platform_fee)}</span>
                 </div>
                 <div className="pt-2 border-t border-[#DDE3DA] flex justify-between text-sm font-bold text-neutral-900">
                   <span>{getAmountLabel(payment)}</span>

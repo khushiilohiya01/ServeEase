@@ -5,6 +5,7 @@ import { slotToISO } from '../lib/dates';
 
 const PAID_BOOKING = 'SE-26K701';
 const COMPLETED_BOOKING = 'SE-26K702';
+const QUOTE_SERVICE = 'pigeon-net-installation'; // priced on site, so the booking total is 0
 
 let apiRequest;
 
@@ -291,6 +292,17 @@ describe('checkout page', () => {
     await openPage(`/checkout/${id}`);
     expect(await screen.findByText(/^1 Jan 2099, 0?2:00 pm$/i)).toBeInTheDocument();
     expect(screen.queryByText(scheduled_at)).not.toBeInTheDocument();
+  });
+});
+
+describe('bookings with nothing to pay yet', () => {
+  it.each([
+    ['checkout', '/checkout', 'Safety & Platform Fee'],
+    ['details', '/bookings', 'Platform & Insurance Fee'],
+  ])('show a platform fee of 0 on the %s page', async (_name, path, label) => {
+    const { id } = await book({ service_id: QUOTE_SERVICE });
+    await openPage(`${path}/${id}`);
+    expect((await screen.findByText(label)).parentElement).toHaveTextContent(/₹0$/);
   });
 });
 
