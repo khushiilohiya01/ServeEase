@@ -202,7 +202,7 @@ export class MockStore {
     // price comes from the catalogue, never from what the client sends
     const itemsSubtotal = cart_items?.length
       ? cart_items.reduce(
-          (sum, item) => sum + getServiceNumericPrice(this.getService(item.serviceId), item.bhk || undefined, item.quantity || 1),
+          (sum, item) => sum + getServiceNumericPrice(this.getService(item.serviceId), item.bhk || undefined, item.quantity),
           0
         )
       : getServiceNumericPrice(service);

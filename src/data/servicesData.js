@@ -260,7 +260,7 @@ export const SERVICES = [
     description: 'Deep dust extraction, active foam scrub, and water vacuum.',
     includes: ['Deep dust extraction', 'Targeted spot stain removal', 'Neutral foam shampooing', 'Wet-vacuum water extraction'],
     durationMins: 45,
-    pricing: { kind: 'per_unit', unitLabel: 'sq ft', price: 30, min: 599 },
+    pricing: { kind: 'per_unit', unitLabel: 'sq ft', price: 30, minCharge: 599, startQuantity: 20 },
     popular: false,
   },
   {
@@ -776,6 +776,15 @@ export function normalizeBhk(pricing, size) {
   return sizes.find((key) => rooms && parseInt(key, 10) === Number(rooms)) ?? '2BHK';
 }
 
+// Whole number of units to charge for. Anything invalid becomes the starting quantity.
+export function normalizeQuantity(pricing, quantity) {
+  if (pricing?.kind !== 'per_unit') return 1;
+  const min = pricing.min ?? 1;
+  const count = Number(quantity);
+  if (!Number.isSafeInteger(count) || count < 1) return pricing.startQuantity ?? min;
+  return Math.max(count, min);
+}
+
 export function formatPricingDisplay(pricing, selectedBhk = '2BHK') {
   if (!pricing) return 'Price on request';
 
@@ -784,8 +793,10 @@ export function formatPricingDisplay(pricing, selectedBhk = '2BHK') {
       return `₹${pricing.price.toLocaleString('en-IN')}`;
     case 'per_bhk':
       return `₹${pricing.prices[normalizeBhk(pricing, selectedBhk)].toLocaleString('en-IN')}`;
-    case 'per_unit':
-      return `₹${pricing.price.toLocaleString('en-IN')} per ${pricing.unitLabel}${pricing.min ? ` (min ${pricing.min}${pricing.unitLabel === 'sq ft' ? '₹' : ''})` : ''}`;
+    case 'per_unit': {
+      const minimum = pricing.minCharge ? `₹${pricing.minCharge}` : pricing.min;
+      return `₹${pricing.price.toLocaleString('en-IN')} per ${pricing.unitLabel}${minimum ? ` (min ${minimum})` : ''}`;
+    }
     case 'inspection':
       return `Visit ₹${pricing.visitCharge} · adjusted in final bill`;
     case 'quote':
@@ -795,7 +806,7 @@ export function formatPricingDisplay(pricing, selectedBhk = '2BHK') {
   }
 }
 
-export function getServiceNumericPrice(service, selectedBhk = '2BHK', quantity = 1) {
+export function getServiceNumericPrice(service, selectedBhk = '2BHK', quantity) {
   if (!service || !service.pricing) return 0;
   const { pricing } = service;
 
@@ -804,10 +815,8 @@ export function getServiceNumericPrice(service, selectedBhk = '2BHK', quantity =
       return pricing.price;
     case 'per_bhk':
       return pricing.prices[normalizeBhk(pricing, selectedBhk)];
-    case 'per_unit': {
-      const effectiveQty = pricing.min ? Math.max(quantity, pricing.min) : quantity;
-      return pricing.price * effectiveQty;
-    }
+    case 'per_unit':
+      return Math.max(pricing.price * normalizeQuantity(pricing, quantity), pricing.minCharge ?? 0);
     case 'inspection':
       return pricing.visitCharge;
     case 'quote':

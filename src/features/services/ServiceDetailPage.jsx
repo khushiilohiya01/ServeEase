@@ -20,7 +20,7 @@ import { Card, CardContent } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { useCart } from '../../context/CartContext';
-import { formatPricingDisplay, getBhkSizes, normalizeBhk } from '../../data/servicesData';
+import { formatPricingDisplay, getBhkSizes, getServiceNumericPrice, normalizeBhk, normalizeQuantity } from '../../data/servicesData';
 import { ServiceSpotIllustration } from '../../components/illustrations/ServiceSpotIllustration';
 
 export function ServiceDetailPage() {
@@ -41,9 +41,7 @@ export function ServiceDetailPage() {
         const res = await apiRequest(`/services/${serviceId}`);
         const data = res?.data || null;
         setService(data);
-        if (data?.pricing?.kind === 'per_unit') {
-          setUnitQuantity(data.pricing.min || 1);
-        }
+        setUnitQuantity(normalizeQuantity(data?.pricing));
       } catch (err) {
         setError(err.message || 'Service not found');
       } finally {
@@ -212,7 +210,7 @@ export function ServiceDetailPage() {
 
                 <div className="text-2xl sm:text-3xl font-bold text-[#191E1B]">
                   {pricing?.kind === 'per_unit'
-                    ? `₹${(pricing.price * unitQuantity).toLocaleString('en-IN')}`
+                    ? `₹${getServiceNumericPrice(service, bhk, unitQuantity).toLocaleString('en-IN')}`
                     : formatPricingDisplay(pricing, selectedBhk)}
                 </div>
 
@@ -274,6 +272,7 @@ export function ServiceDetailPage() {
                   <div className="flex items-center justify-between text-xs font-semibold text-[#191E1B]">
                     <span>Number of {pricing.unitLabel}s:</span>
                     {pricing.min && <span className="text-[#647269] font-normal">(Min {pricing.min})</span>}
+                    {pricing.minCharge && <span className="text-[#647269] font-normal">(Min charge ₹{pricing.minCharge})</span>}
                   </div>
                   <div className="flex items-center gap-3">
                     <button

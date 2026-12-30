@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { priceBreakdown } from '../lib/pricing';
-import { SERVICES, getServiceNumericPrice, normalizeBhk } from '../data/servicesData';
+import { SERVICES, getServiceNumericPrice, normalizeBhk, normalizeQuantity } from '../data/servicesData';
 
 const CartContext = createContext(null);
 
@@ -10,7 +10,10 @@ function refreshSavedItem(item) {
   const service = SERVICES.find((s) => s.id === item.serviceId);
   if (!service) return item;
   const bhk = normalizeBhk(service.pricing, item.bhk);
-  return { ...item, pricing: service.pricing, bhk, price: getServiceNumericPrice(service, bhk, item.quantity) };
+  // carpet cleaning used to start at 599 sq ft by mistake
+  const hasOldCarpetStart = service.pricing.minCharge && item.pricing?.min === item.quantity;
+  const quantity = normalizeQuantity(service.pricing, hasOldCarpetStart ? undefined : item.quantity);
+  return { ...item, pricing: service.pricing, bhk, quantity, price: getServiceNumericPrice(service, bhk, quantity) };
 }
 
 export function CartProvider({ children }) {
@@ -55,9 +58,7 @@ export function CartProvider({ children }) {
       typeof options === 'string' ? options : (options.bhk || selectedBhk)
     );
 
-    const quantity = typeof options === 'object' && options?.quantity
-      ? options.quantity
-      : (service.pricing?.kind === 'per_unit' && service.pricing?.min ? service.pricing.min : 1);
+    const quantity = normalizeQuantity(service.pricing, options?.quantity);
 
     const price = getServiceNumericPrice(service, effectiveBhk, quantity);
 
@@ -85,7 +86,8 @@ export function CartProvider({ children }) {
   const addMultipleToCart = (servicesList) => {
     const updated = [...items];
     let addedCount = 0;
-    servicesList.forEach(({ service, bhk = selectedBhk, quantity = 1 }) => {
+    servicesList.forEach(({ service, bhk = selectedBhk, quantity: requestedQuantity }) => {
+      const quantity = normalizeQuantity(service.pricing, requestedQuantity);
       const effectiveBhk = normalizeBhk(service.pricing, bhk);
       const exists = updated.some((i) => i.serviceId === service.id && i.bhk === effectiveBhk);
       if (!exists) {
