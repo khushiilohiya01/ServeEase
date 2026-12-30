@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../../lib/apiClient';
 import { formatCurrency, formatDuration } from '../../lib/formatters';
+import { getPaymentBlock } from '../../lib/payments';
 import { getBookingPath } from '../../data/servicesData';
 import { Button } from '../../components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
@@ -47,7 +48,7 @@ export function CheckoutPage() {
         setBooking(data);
 
         // already paid, nothing to do here
-        if (data?.payment && data?.payment.status === 'succeeded') {
+        if (data?.payment?.status === 'succeeded' && !getPaymentBlock(data)) {
           navigate(`/booking-success/${bookingId}`, { replace: true });
         }
       } catch (err) {
@@ -121,6 +122,18 @@ export function CheckoutPage() {
         <p className="text-neutral-500">Booking not found.</p>
         <Link to="/services" className="text-[#173D32] text-xs font-bold mt-2 inline-block">
           Explore Services
+        </Link>
+      </div>
+    );
+  }
+
+  const paymentBlock = getPaymentBlock(booking);
+  if (paymentBlock) {
+    return (
+      <div className="container-custom py-16 text-center">
+        <p className="text-neutral-500">{paymentBlock}</p>
+        <Link to={`/bookings/${booking.id}`} className="text-[#173D32] text-xs font-bold mt-2 inline-block">
+          View booking
         </Link>
       </div>
     );

@@ -1,5 +1,6 @@
 import { SERVICES, getServiceNumericPrice, normalizeBhk, normalizeQuantity } from '../../data/servicesData';
 import { priceBreakdown } from '../pricing';
+import { getPaymentBlock } from '../payments';
 import { ApiError } from '../apiError';
 import { getAuthToken, setAuthToken } from '../authToken';
 import { SEED_USERS, SEED_ADDRESSES, SEED_BOOKINGS } from './seed';
@@ -53,6 +54,12 @@ const SORTERS = {
   price_desc: (a, b) => getServiceNumericPrice(b) - getServiceNumericPrice(a),
   popular: (a, b) => Number(b.popular) - Number(a.popular),
   duration_asc: (a, b) => a.durationMins - b.durationMins,
+};
+
+// Status changes a page may ask for. Only the payment methods below can confirm a booking.
+const STATUS_CHANGES = {
+  pending: ['cancelled'],
+  confirmed: ['cancelled', 'completed'],
 };
 
 // every booking has a payment, which stays pending until money is received
@@ -271,7 +278,12 @@ export class MockStore {
 
   updateBooking(id, { status, scheduled_at, notes }) {
     const booking = this.getBooking(id);
-    if (status) booking.status = status;
+    if (status && status !== booking.status) {
+      if (!STATUS_CHANGES[booking.status]?.includes(status)) {
+        throw new ApiError(`A ${booking.status} booking can't be changed to ${status}.`, 409);
+      }
+      booking.status = status;
+    }
     if (scheduled_at) booking.scheduled_at = scheduled_at;
     if (typeof notes === 'string') booking.notes = notes;
     booking.updated_at = now();
@@ -281,8 +293,15 @@ export class MockStore {
 
   // payments
 
+  getPayableBooking(id) {
+    const booking = this.getBooking(id);
+    const block = getPaymentBlock(booking);
+    if (block) throw new ApiError(block, 409);
+    return booking;
+  }
+
   createCheckoutSession(bookingId, paymentMethod = 'card') {
-    const booking = this.getBooking(bookingId);
+    const booking = this.getPayableBooking(bookingId);
     return {
       session_id: `cs_test_${Date.now()}`,
       booking_id: booking.id,
@@ -296,7 +315,7 @@ export class MockStore {
 
   // the visit goes ahead, but nothing has been paid yet
   confirmPayAfterService(bookingId) {
-    const booking = this.getBooking(bookingId);
+    const booking = this.getPayableBooking(bookingId);
     if (booking.payment.status === 'pending') {
       booking.payment = { ...booking.payment, provider: 'pay_after_service', updated_at: now() };
       booking.status = 'confirmed';
@@ -307,7 +326,7 @@ export class MockStore {
   }
 
   confirmPayment(bookingId, { provider, order_id, payment_id } = {}) {
-    const booking = this.getBooking(bookingId);
+    const booking = this.getPayableBooking(bookingId);
     const payment = {
       id: Date.now(),
       booking_id: booking.id,
