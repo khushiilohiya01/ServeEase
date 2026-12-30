@@ -167,3 +167,49 @@ describe('checking the session when the app opens', () => {
     expect(localStorage.getItem('serveease_token')).toBeNull();
   });
 });
+
+const expectError = (label, message) =>
+  expect(screen.getByLabelText(label)).toHaveAccessibleDescription(message);
+
+describe.each(LOGIN_FORMS)('%s checks', (_name, openForm) => {
+  it('shows an error beside each field', async () => {
+    await openForm();
+    submit();
+    expectError(/^email address/i, 'Please enter a valid email address');
+    expectError(/^password/i, 'Please enter your password');
+  });
+
+  it('sends a short password to the server instead of rejecting it', async () => {
+    await openForm();
+    fillLogin({ email: RAHUL.email, password: '123' });
+    submit();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/incorrect/i);
+  });
+});
+
+describe.each(SIGNUP_FORMS)('%s checks', (_name, openForm) => {
+  it('shows an error beside each field', async () => {
+    await openForm();
+    submit();
+    expectError(/full name/i, 'Full name must be at least 2 characters');
+    expectError(/^email address/i, 'Please enter a valid email address');
+    expectError(/^password/i, 'Password must be at least 8 characters long');
+    expectError(/confirm password/i, 'Please confirm your password');
+    expectError(/i agree/i, 'Please agree to the Terms of Service and Privacy Policy to continue');
+  });
+
+  it('needs an 8 character password, and the hint says so', async () => {
+    await openForm();
+    fillSignup({ password: 'seven77' });
+    submit();
+    expect(screen.getByText('Too short (min 8)')).toBeInTheDocument();
+    expectError(/^password/i, 'Password must be at least 8 characters long');
+  });
+
+  it('needs both passwords to match', async () => {
+    await openForm();
+    fillSignup({ confirm: 'different1' });
+    submit();
+    expectError(/confirm password/i, 'Passwords do not match');
+  });
+});

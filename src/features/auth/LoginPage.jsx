@@ -4,6 +4,8 @@ import { Mail, Lock, ArrowRight, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
 import { safeRedirect } from '../../lib/formatters';
+import { loginSchema, validateForm } from './authSchemas';
+import { FieldError } from './FieldError';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -16,12 +18,14 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleAutofill = () => {
     setEmail('rahul.sharma@example.com');
     setPassword('demopassword');
+    setErrors({});
     setServerError('');
     toast.success('Sample credentials loaded');
   };
@@ -30,20 +34,13 @@ export function LoginPage() {
     e.preventDefault();
     setServerError('');
 
-    if (!email.trim()) {
-      setServerError('Please enter your email address');
-      return;
-    }
-
-    if (!password) {
-      setServerError('Please enter your password');
-      return;
-    }
+    const form = validateForm(loginSchema, { email, password });
+    setErrors(form.errors);
+    if (!form.isValid) return;
 
     setIsSubmitting(true);
     try {
-      const cleanEmail = email.trim().toLowerCase();
-      const loggedUser = await login({ email: cleanEmail, password });
+      const loggedUser = await login(form.data);
       const name = loggedUser?.full_name ? loggedUser.full_name.split(' ')[0] : 'back';
       toast.success(`Welcome back, ${name}!`);
       localStorage.removeItem('serveease_auth_return_to');
@@ -129,12 +126,15 @@ export function LoginPage() {
                 id="login-email"
                 type="email"
                 value={email}
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email && 'login-email-error'}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
                 className="w-full rounded-xl border border-neutral-200 bg-white pl-10 pr-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15 transition-all"
                 required
               />
             </div>
+            <FieldError id="login-email-error" message={errors.email} />
           </div>
 
           <div>
@@ -161,6 +161,8 @@ export function LoginPage() {
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={errors.password && 'login-password-error'}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter password"
                 className="w-full rounded-xl border border-neutral-200 bg-white pl-10 pr-10 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15 transition-all"
@@ -175,6 +177,7 @@ export function LoginPage() {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            <FieldError id="login-password-error" message={errors.password} />
           </div>
 
           <div className="flex items-center gap-2 pt-0.5">

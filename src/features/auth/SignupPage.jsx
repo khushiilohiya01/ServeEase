@@ -4,6 +4,8 @@ import { Mail, Lock, User, Phone, ArrowRight, ShieldCheck, Eye, EyeOff } from 'l
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
 import { safeRedirect } from '../../lib/formatters';
+import { signupSchema, validateForm } from './authSchemas';
+import { FieldError } from './FieldError';
 
 export function SignupPage() {
   const { register: registerAuth, login } = useAuth();
@@ -18,6 +20,7 @@ export function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -27,6 +30,7 @@ export function SignupPage() {
     setPassword('demopassword');
     setConfirmPassword('demopassword');
     setAgreeTerms(true);
+    setErrors({});
     setServerError('');
     toast.success('Sample credentials loaded');
   };
@@ -35,42 +39,22 @@ export function SignupPage() {
     e.preventDefault();
     setServerError('');
 
-    if (!fullName.trim()) {
-      setServerError('Please enter your full name');
-      return;
-    }
-
-    if (!agreeTerms) {
-      setServerError('Please agree to the Terms of Service and Privacy Policy to continue');
-      return;
-    }
-
-    if (!email.includes('@')) {
-      setServerError('Please enter your email address');
-      return;
-    }
-
-    if (!password || password.length < 8) {
-      setServerError('Password must be at least 8 characters');
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setServerError('Passwords do not match');
-      return;
-    }
+    const form = validateForm(signupSchema, {
+      full_name: fullName,
+      email,
+      phone,
+      password,
+      confirm_password: confirmPassword,
+      agree_terms: agreeTerms,
+    });
+    setErrors(form.errors);
+    if (!form.isValid) return;
 
     setIsSubmitting(true);
     try {
-      const cleanEmail = email.trim().toLowerCase();
-      await registerAuth({
-        full_name: fullName.trim(),
-        email: cleanEmail,
-        password,
-        phone: phone.trim(),
-      });
-      await login({ email: cleanEmail, password });
-      toast.success(`Welcome to ServeEase, ${fullName.trim().split(' ')[0]}!`);
+      await registerAuth(form.data);
+      await login(form.data);
+      toast.success(`Welcome to ServeEase, ${form.data.full_name.split(' ')[0]}!`);
       localStorage.removeItem('serveease_auth_return_to');
       navigate(redirectUrl, { replace: true });
     } catch (err) {
@@ -144,12 +128,15 @@ export function SignupPage() {
                 id="signup-fullname"
                 type="text"
                 value={fullName}
+                aria-invalid={Boolean(errors.full_name)}
+                aria-describedby={errors.full_name && 'signup-fullname-error'}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="e.g. Rahul Sharma"
                 className="w-full rounded-xl border border-neutral-200 bg-white pl-10 pr-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15 transition-all"
                 required
               />
             </div>
+            <FieldError id="signup-fullname-error" message={errors.full_name} />
           </div>
 
           <div>
@@ -167,12 +154,15 @@ export function SignupPage() {
                 id="signup-email"
                 type="email"
                 value={email}
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email && 'signup-email-error'}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
                 className="w-full rounded-xl border border-neutral-200 bg-white pl-10 pr-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15 transition-all"
                 required
               />
             </div>
+            <FieldError id="signup-email-error" message={errors.email} />
           </div>
 
           <div>
@@ -212,6 +202,8 @@ export function SignupPage() {
                 id="signup-password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={errors.password && 'signup-password-error'}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter password"
                 className="w-full rounded-xl border border-neutral-200 bg-white pl-10 pr-10 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15 transition-all"
@@ -226,6 +218,7 @@ export function SignupPage() {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            <FieldError id="signup-password-error" message={errors.password} />
             {password && (
               <div className="mt-2 space-y-1">
                 <div className="flex items-center justify-between text-[11px]">
@@ -238,7 +231,7 @@ export function SignupPage() {
                       : 'text-emerald-600'
                   }`}>
                     {password.length < 8
-                      ? 'Too short (min 6)'
+                      ? 'Too short (min 8)'
                       : password.length < 8
                       ? 'Moderate'
                       : 'Strong'}
@@ -279,12 +272,15 @@ export function SignupPage() {
                 id="signup-confirm-password"
                 type={showPassword ? 'text' : 'password'}
                 value={confirmPassword}
+                aria-invalid={Boolean(errors.confirm_password)}
+                aria-describedby={errors.confirm_password && 'signup-confirm-password-error'}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Enter password again"
                 className="w-full rounded-xl border border-neutral-200 bg-white pl-10 pr-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15 transition-all"
                 required
               />
             </div>
+            <FieldError id="signup-confirm-password-error" message={errors.confirm_password} />
           </div>
 
           <div className="flex items-start gap-2 pt-0.5">
@@ -292,18 +288,23 @@ export function SignupPage() {
               id="signup-terms"
               type="checkbox"
               checked={agreeTerms}
+              aria-invalid={Boolean(errors.agree_terms)}
+              aria-describedby={errors.agree_terms && 'signup-terms-error'}
               onChange={(e) => setAgreeTerms(e.target.checked)}
               className="w-4 h-4 rounded text-teal-700 border-neutral-300 focus:ring-teal-700 cursor-pointer mt-0.5"
               required
             />
-            <label
-              htmlFor="signup-terms"
-              className="text-xs text-neutral-600 select-none cursor-pointer leading-tight"
-            >
-              I agree to the{' '}
-              <span className="text-teal-700 font-medium underline">Terms of Service</span> and{' '}
-              <span className="text-teal-700 font-medium underline">Privacy Policy</span>.
-            </label>
+            <div>
+              <label
+                htmlFor="signup-terms"
+                className="text-xs text-neutral-600 select-none cursor-pointer leading-tight"
+              >
+                I agree to the{' '}
+                <span className="text-teal-700 font-medium underline">Terms of Service</span> and{' '}
+                <span className="text-teal-700 font-medium underline">Privacy Policy</span>.
+              </label>
+              <FieldError id="signup-terms-error" message={errors.agree_terms} />
+            </div>
           </div>
 
           <button

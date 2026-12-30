@@ -5,6 +5,8 @@ import { X, Mail, Lock, User, Phone, ShieldCheck, ArrowRight, Eye, EyeOff } from
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
 import { safeRedirect } from '../../lib/formatters';
+import { loginSchema, signupSchema, validateForm } from '../../features/auth/authSchemas';
+import { FieldError } from '../../features/auth/FieldError';
 
 export function AuthModal() {
   const navigate = useNavigate();
@@ -28,6 +30,7 @@ export function AuthModal() {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState({});
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
@@ -52,11 +55,13 @@ export function AuthModal() {
   }, [isOpen, closeAuthModal]);
 
   const handleSwitchMode = (newMode) => {
+    setErrors({});
     setErrorMsg('');
     setAuthModalMode(newMode);
   };
 
   const handleAutofill = () => {
+    setErrors({});
     setErrorMsg('');
     if (mode === 'signin') {
       setEmail('rahul.sharma@example.com');
@@ -75,38 +80,25 @@ export function AuthModal() {
     e.preventDefault();
     setErrorMsg('');
 
-    if (mode === 'create') {
-      if (!fullName.trim()) {
-        setErrorMsg('Please enter your full name');
-        return;
-      }
-      if (!agreeTerms) {
-        setErrorMsg('Please agree to the Terms of Service and Privacy Policy to continue');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setErrorMsg('Passwords do not match');
-        return;
-      }
-    }
-
-    if (!email.includes('@')) {
-      setErrorMsg('Please enter your email address');
-      return;
-    }
-
-    if (!password || password.length < 8) {
-      setErrorMsg('Password must be at least 8 characters long');
-      return;
-    }
+    const form = mode === 'signin'
+      ? validateForm(loginSchema, { email, password })
+      : validateForm(signupSchema, {
+        full_name: fullName,
+        email,
+        phone,
+        password,
+        confirm_password: confirmPassword,
+        agree_terms: agreeTerms,
+      });
+    setErrors(form.errors);
+    if (!form.isValid) return;
 
     setIsSubmitting(true);
     try {
       const storedReturn = localStorage.getItem('serveease_auth_return_to');
       const returnPath = storedReturn ? safeRedirect(storedReturn) : null;
       if (mode === 'signin') {
-        const cleanEmail = email.trim().toLowerCase();
-        await login({ email: cleanEmail, password });
+        await login(form.data);
         toast.success('Signed in successfully!');
         closeAuthModal();
         if (returnPath) {
@@ -116,15 +108,9 @@ export function AuthModal() {
           navigate('/dashboard');
         }
       } else {
-        const cleanEmail = email.trim().toLowerCase();
-        await registerUser({
-          full_name: fullName.trim(),
-          email: cleanEmail,
-          password,
-          phone: phone.trim(),
-        });
-        await login({ email: cleanEmail, password });
-        toast.success(`Account created! Welcome, ${fullName.trim().split(' ')[0]}!`);
+        await registerUser(form.data);
+        await login(form.data);
+        toast.success(`Account created! Welcome, ${form.data.full_name.split(' ')[0]}!`);
         closeAuthModal();
         if (returnPath) {
           localStorage.removeItem('serveease_auth_return_to');
@@ -243,12 +229,15 @@ export function AuthModal() {
                   id="auth-fullname"
                   type="text"
                   value={fullName}
+                  aria-invalid={Boolean(errors.full_name)}
+                  aria-describedby={errors.full_name && 'auth-fullname-error'}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="e.g. Rahul Sharma"
                   className="w-full rounded-xl border border-[#DDE3DA] bg-white pl-10 pr-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-[#173D32] focus:ring-2 focus:ring-[#173D32]/15 transition-all"
                   required
                 />
               </div>
+              <FieldError id="auth-fullname-error" message={errors.full_name} />
             </div>
           )}
 
@@ -267,12 +256,15 @@ export function AuthModal() {
                 id="auth-email"
                 type="email"
                 value={email}
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email && 'auth-email-error'}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
                 className="w-full rounded-xl border border-[#DDE3DA] bg-white pl-10 pr-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-[#173D32] focus:ring-2 focus:ring-[#173D32]/15 transition-all"
                 required
               />
             </div>
+            <FieldError id="auth-email-error" message={errors.email} />
           </div>
 
           {mode === 'create' && (
@@ -325,6 +317,8 @@ export function AuthModal() {
                 id="auth-password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={errors.password && 'auth-password-error'}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter password"
                 className="w-full rounded-xl border border-[#DDE3DA] bg-white pl-10 pr-10 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-[#173D32] focus:ring-2 focus:ring-[#173D32]/15 transition-all"
@@ -339,6 +333,7 @@ export function AuthModal() {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            <FieldError id="auth-password-error" message={errors.password} />
             {mode === 'create' && password && (
               <div className="mt-2 space-y-1">
                 <div className="flex items-center justify-between text-[11px]">
@@ -351,7 +346,7 @@ export function AuthModal() {
                       : 'text-emerald-600'
                   }`}>
                     {password.length < 8
-                      ? 'Too short (min 6)'
+                      ? 'Too short (min 8)'
                       : password.length < 8
                       ? 'Moderate'
                       : 'Strong'}
@@ -393,12 +388,15 @@ export function AuthModal() {
                   id="auth-confirm-password"
                   type={showPassword ? 'text' : 'password'}
                   value={confirmPassword}
+                  aria-invalid={Boolean(errors.confirm_password)}
+                  aria-describedby={errors.confirm_password && 'auth-confirm-password-error'}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Enter password again"
                   className="w-full rounded-xl border border-[#DDE3DA] bg-white pl-10 pr-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-[#173D32] focus:ring-2 focus:ring-[#173D32]/15 transition-all"
                   required
                 />
               </div>
+              <FieldError id="auth-confirm-password-error" message={errors.confirm_password} />
             </div>
           )}
 
@@ -426,18 +424,23 @@ export function AuthModal() {
                 id="auth-terms"
                 type="checkbox"
                 checked={agreeTerms}
+                aria-invalid={Boolean(errors.agree_terms)}
+                aria-describedby={errors.agree_terms && 'auth-terms-error'}
                 onChange={(e) => setAgreeTerms(e.target.checked)}
                 className="w-4 h-4 rounded text-[#173D32] border-[#DDE3DA] focus:ring-[#173D32] cursor-pointer mt-0.5"
                 required
               />
-              <label
-                htmlFor="auth-terms"
-                className="text-xs text-neutral-600 select-none cursor-pointer leading-tight"
-              >
-                I agree to the{' '}
-                <span className="text-[#173D32] font-semibold underline">Terms of Service</span> and{' '}
-                <span className="text-[#173D32] font-semibold underline">Privacy Policy</span>.
-              </label>
+              <div>
+                <label
+                  htmlFor="auth-terms"
+                  className="text-xs text-neutral-600 select-none cursor-pointer leading-tight"
+                >
+                  I agree to the{' '}
+                  <span className="text-[#173D32] font-semibold underline">Terms of Service</span> and{' '}
+                  <span className="text-[#173D32] font-semibold underline">Privacy Policy</span>.
+                </label>
+                <FieldError id="auth-terms-error" message={errors.agree_terms} />
+              </div>
             </div>
           )}
 

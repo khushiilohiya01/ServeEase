@@ -3,7 +3,7 @@ import { loginSchema, signupSchema, addressSchema } from '../features/auth/authS
 
 describe('Authentication & Address Schemas (Zod)', () => {
   describe('loginSchema', () => {
-    it('passes with valid email and password >= 6 characters', () => {
+    it('passes with a valid email and any password', () => {
       const validData = {
         email: 'rahul.sharma@example.com',
         password: 'demopassword',
@@ -22,14 +22,14 @@ describe('Authentication & Address Schemas (Zod)', () => {
       expect(result.error?.issues[0].message).toMatch(/valid email/i);
     });
 
-    it('fails when password is under 6 characters', () => {
+    it('fails when password is empty', () => {
       const invalidData = {
         email: 'test@example.com',
-        password: '123',
+        password: '',
       };
       const result = loginSchema.safeParse(invalidData);
       expect(result.success).toBe(false);
-      expect(result.error?.issues[0].message).toMatch(/at least 6 characters/i);
+      expect(result.error?.issues[0].message).toMatch(/enter your password/i);
     });
   });
 
@@ -40,6 +40,7 @@ describe('Authentication & Address Schemas (Zod)', () => {
         email: 'rahul.sharma@example.com',
         password: 'password123',
         confirm_password: 'password123',
+        agree_terms: true,
       };
       const result = signupSchema.safeParse(validData);
       expect(result.success).toBe(true);
@@ -51,6 +52,7 @@ describe('Authentication & Address Schemas (Zod)', () => {
         email: 'rahul.sharma@example.com',
         password: 'password123',
         confirm_password: 'differentpassword',
+        agree_terms: true,
       };
       const result = signupSchema.safeParse(mismatchData);
       expect(result.success).toBe(false);
@@ -64,6 +66,7 @@ describe('Authentication & Address Schemas (Zod)', () => {
         email: 'rahul.sharma@example.com',
         password: 'password123',
         confirm_password: 'password123',
+        agree_terms: true,
       };
       const result = signupSchema.safeParse(shortName);
       expect(result.success).toBe(false);
