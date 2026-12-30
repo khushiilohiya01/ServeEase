@@ -9,6 +9,7 @@ import {
   Check,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/apiClient';
+import { getAddressError } from '../../lib/address';
 import { TIME_SLOTS } from '../../lib/constants';
 import { firstOpenSlot, isSlotInPast, slotToISO } from '../../lib/dates';
 import { BookingStepper } from '../../components/booking/BookingStepper';
@@ -118,8 +119,9 @@ export function BookingWizardPage() {
   };
 
   const handleSaveNewAddress = async () => {
-    if (!newAddress.line1.trim() || !newAddress.city.trim()) {
-      toast.error('Please fill in street address and city.');
+    const addressError = getAddressError(newAddress);
+    if (addressError) {
+      toast.error(addressError);
       return;
     }
 
@@ -159,8 +161,9 @@ export function BookingWizardPage() {
         toast.error('Please choose or enter a service address.');
         return;
       }
-      if (isAddingNewAddress && (!newAddress.line1 || !newAddress.city)) {
-        toast.error('Please save or complete the address details.');
+      const addressError = isAddingNewAddress && getAddressError(newAddress);
+      if (addressError) {
+        toast.error(addressError);
         return;
       }
       setCurrentStep(3);

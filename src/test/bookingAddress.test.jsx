@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import toast from 'react-hot-toast';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 let apiRequest;
@@ -74,5 +75,17 @@ describe('booking wizard address', () => {
     expect(await screen.findByText(/Office: Tower B/)).toBeInTheDocument();
     const booking = await confirmAndGetBooking();
     expect(booking.address_id).toBe(2);
+  });
+
+  it('stays on the address step and names what is missing', async () => {
+    const showError = vi.spyOn(toast, 'error');
+    await openAddressStep();
+    type(/state/i, ' ');
+    type(/pin code/i, '4000');
+    click(/review booking/i);
+
+    expect(showError).toHaveBeenCalledWith('Please enter: street address, state, 6-digit PIN code');
+    expect(screen.getByLabelText(/street line 1/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /proceed to checkout/i })).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import toast from 'react-hot-toast';
 import { MemoryRouter } from 'react-router-dom';
 
 let apiRequest;
@@ -47,5 +48,16 @@ describe('cart checkout address form', () => {
       expect(data).toHaveLength(1);
       expect(data[0]).toMatchObject({ city: 'Mumbai', state: 'Maharashtra', postal_code: '400050' });
     });
+  });
+
+  it('does not save an incomplete address and names what is missing', async () => {
+    const showError = vi.spyOn(toast, 'error');
+    type(/city/i, '');
+    type(/pincode/i, '56003');
+    saveAddress();
+
+    expect(showError).toHaveBeenCalledWith('Please enter: street address, city, 6-digit PIN code');
+    const { data } = await apiRequest('/addresses');
+    expect(data).toEqual([]);
   });
 });

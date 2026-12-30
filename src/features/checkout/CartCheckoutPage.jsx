@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { apiRequest } from '../../lib/apiClient';
+import { getAddressError } from '../../lib/address';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -73,8 +74,9 @@ export function CartCheckoutPage() {
 
   const handleAddNewAddress = async (e) => {
     e.preventDefault();
-    if (!newAddress.line1.trim()) {
-      toast.error('Please enter your street address');
+    const addressError = getAddressError(newAddress);
+    if (addressError) {
+      toast.error(addressError);
       return;
     }
     try {
@@ -164,7 +166,7 @@ export function CartCheckoutPage() {
             </div>
 
             {isAddingAddress ? (
-              <form onSubmit={handleAddNewAddress} className="space-y-3">
+              <form onSubmit={handleAddNewAddress} className="space-y-3" noValidate>
                 <Input
                   label="Street Address / Flat No."
                   placeholder="e.g. #402, Palm Heights, 12th Main Road"
