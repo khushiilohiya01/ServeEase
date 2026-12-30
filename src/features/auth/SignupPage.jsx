@@ -337,7 +337,7 @@ export function SignupPage() {
 
         <div className="mt-5 pt-4 border-t border-neutral-100 flex items-center justify-center gap-1.5 text-[11px] text-neutral-500">
           <ShieldCheck className="w-3.5 h-3.5 text-teal-700 shrink-0" />
-          <span>We never share your details</span>
+          <span>Demo site. Please don&apos;t use a real password.</span>
         </div>
       </div>
     </div>

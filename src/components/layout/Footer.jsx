@@ -199,7 +199,7 @@ export function Footer() {
                   onClick={() =>
                     openLegalModal(
                       'Privacy & Security Policy',
-                      'We do not sell your details to anyone. Your technician only gets your address and phone number shortly before your booking, so they can find you.'
+                      'This is a demo project. Your account, addresses and bookings are saved in this browser, not on a server. If you allow location access, your coordinates are sent to OpenStreetMap to find your area.'
                     )
                   }
                   className="hover:text-white transition-colors block py-0.5 text-left cursor-pointer"
@@ -240,7 +240,10 @@ export function Footer() {
         </div>
 
         <div className="pt-6 border-t border-neutral-800 text-xs text-neutral-500 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p>© {new Date().getFullYear()} ServeEase. Made with care in India.</p>
+          <div className="space-y-1 text-center sm:text-left">
+            <p>© {new Date().getFullYear()} ServeEase. Made with care in India.</p>
+            <p className="text-neutral-300">This is a demo project. No real services or payments are provided.</p>
+          </div>
           <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
             {FOOTER_PROMISES.map(({ icon: Icon, label }) => (
               <li key={label} className="flex items-center gap-1.5">
