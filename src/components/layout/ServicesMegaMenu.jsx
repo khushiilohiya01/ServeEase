@@ -17,35 +17,35 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const CATEGORY_ITEMS = [
   {
-    id: 'home_cleaning',
+    id: 'cleaning',
     name: 'Home Cleaning',
     desc: 'Deep cleaning for the home, kitchen, bathrooms & sofas',
     icon: Sparkles,
     badge: 'Popular',
   },
   {
-    id: 'plumbing',
+    id: 'plumber',
     name: 'Plumbing Services',
     desc: 'Tap repair, pipe leaks, drain unclogging & fixtures',
     icon: Wrench,
     badge: null,
   },
   {
-    id: 'electrical',
+    id: 'electrician',
     name: 'Electrical Services',
     desc: 'Switchboards, wiring repair, fans & light fittings',
     icon: Zap,
     badge: null,
   },
   {
-    id: 'ac_appliances',
+    id: 'ac',
     name: 'AC & Appliance Services',
     desc: 'AC jet wash, washing machines & refrigerators',
     icon: Wind,
     badge: 'Seasonal',
   },
   {
-    id: 'carpentry',
+    id: 'carpenter',
     name: 'Carpentry & Furniture',
     desc: 'Flat-pack assembly, lock repairs & woodwork',
     icon: Hammer,
@@ -66,7 +66,7 @@ const CATEGORY_ITEMS = [
     badge: null,
   },
   {
-    id: 'handyman',
+    id: 'odd_jobs',
     name: 'Handyman & Installations',
     desc: 'TV mounting, mirrors, hanging & odd jobs',
     icon: Wrench,

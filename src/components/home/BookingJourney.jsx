@@ -33,7 +33,7 @@ const MILESTONES = [
     xPercent: 37,
     yPercent: 28.125,
     textPosition: 'top',
-    categoryLink: '/services?category=home_cleaning',
+    categoryLink: '/services?category=cleaning',
   },
   {
     step: '03',
