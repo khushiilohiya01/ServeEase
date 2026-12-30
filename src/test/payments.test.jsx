@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const PAID_BOOKING = 'SE-26K701';
+const COMPLETED_BOOKING = 'SE-26K702';
 
 let apiRequest;
 
@@ -104,9 +105,16 @@ describe('pay after service', () => {
 });
 
 describe('cancelled and completed bookings', () => {
-  it.each(['cancelled', 'completed'])('cannot be paid once %s', async (status) => {
+  // customers can't complete a booking, so use the seeded one
+  const getFinishedBooking = async (status) => {
+    if (status === 'completed') return COMPLETED_BOOKING;
     const { id } = await book({ payment_method: 'pay_after_service' });
     await setStatus(id, status);
+    return id;
+  };
+
+  it.each(['cancelled', 'completed'])('cannot be paid once %s', async (status) => {
+    const id = await getFinishedBooking(status);
     const message = `This booking is ${status}, so it can't be paid.`;
     await expect(send('POST', '/payments/checkout-session', { booking_id: id })).rejects.toThrow(message);
     await expect(payOnline(id)).rejects.toThrow(message);
@@ -115,8 +123,7 @@ describe('cancelled and completed bookings', () => {
   });
 
   it.each(['cancelled', 'completed'])('show a message instead of the payment form when %s', async (status) => {
-    const { id } = await book({ payment_method: 'pay_after_service' });
-    await setStatus(id, status);
+    const id = await getFinishedBooking(status);
     await openPage(`/checkout/${id}`);
     expect(await screen.findByText(`This booking is ${status}, so it can't be paid.`)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /confirm/i })).not.toBeInTheDocument();
@@ -127,7 +134,19 @@ describe('cancelled and completed bookings', () => {
     await expect(setStatus(id, 'confirmed')).rejects.toThrow("A pending booking can't be changed to confirmed.");
     await setStatus(id, 'cancelled');
     await expect(setStatus(id, 'confirmed')).rejects.toThrow("A cancelled booking can't be changed to confirmed.");
-    await expect(setStatus('SE-26K702', 'cancelled')).rejects.toThrow("A completed booking can't be changed to cancelled.");
+    await expect(setStatus(COMPLETED_BOOKING, 'cancelled')).rejects.toThrow("A completed booking can't be changed to cancelled.");
+  });
+
+  it.each([
+    ['pending', undefined],
+    ['confirmed', 'pay_after_service'],
+  ])('cannot be reached by a customer completing a %s booking', async (status, payment_method) => {
+    const { id } = await book({ payment_method });
+    await expect(setStatus(id, 'completed')).rejects.toMatchObject({
+      status: 409,
+      message: `A ${status} booking can't be changed to completed.`,
+    });
+    expect((await getBooking(id)).status).toBe(status);
   });
 });
 

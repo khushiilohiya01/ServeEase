@@ -56,10 +56,11 @@ const SORTERS = {
   duration_asc: (a, b) => a.durationMins - b.durationMins,
 };
 
-// Status changes a page may ask for. Only the payment methods below can confirm a booking.
+// Status changes a customer may ask for, which is only cancelling.
+// Bookings are confirmed by the payment methods below.
 const STATUS_CHANGES = {
   pending: ['cancelled'],
-  confirmed: ['cancelled', 'completed'],
+  confirmed: ['cancelled'],
 };
 
 const RESCHEDULABLE = ['pending', 'confirmed'];
