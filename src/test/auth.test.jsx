@@ -213,3 +213,15 @@ describe.each(SIGNUP_FORMS)('%s checks', (_name, openForm) => {
     expectError(/confirm password/i, 'Passwords do not match');
   });
 });
+
+describe.each(LOGIN_FORMS)('%s with wrong details', (_name, openForm) => {
+  it.each([
+    ['email', { email: 'nobody@example.com', password: 'demopassword' }],
+    ['password', { email: RAHUL.email, password: 'wrong-password' }],
+  ])('does not say that the %s was the wrong part', async (_field, details) => {
+    await openForm();
+    fillLogin(details);
+    submit();
+    expect((await screen.findByRole('alert')).textContent).toBe('Incorrect email or password');
+  });
+});

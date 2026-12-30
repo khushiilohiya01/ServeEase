@@ -126,10 +126,8 @@ export class MockStore {
   login({ email, password }) {
     if (!email || !password) throw new ApiError('Email and password are required', 400);
     const user = this.users.find((u) => u.email === String(email).toLowerCase().trim());
-    if (!user) {
-      throw new ApiError('No account found with this email. Please check your email or create an account.', 401);
-    }
-    if (user.password !== password) throw new ApiError('Incorrect password. Please try again.', 401);
+    // one message for both, so it doesn't reveal which emails have accounts
+    if (user?.password !== password) throw new ApiError('Incorrect email or password', 401);
 
     const token = `token_${user.id}_${Date.now()}`;
     this.user = user;
