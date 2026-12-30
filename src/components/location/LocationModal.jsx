@@ -7,7 +7,6 @@ import {
   Check,
   Navigation,
   AlertCircle,
-  CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -58,8 +57,6 @@ function LocationModalContent({ onClose }) {
   const [isDetecting, setIsDetecting] = useState(false);
   const [geoError, setGeoError] = useState(null);
   const [pincodeError, setPincodeError] = useState(null);
-  const [notifyEmail, setNotifyEmail] = useState('');
-  const [isNotified, setIsNotified] = useState(false);
 
   const trimmedQuery = searchQuery.trim();
   const isPincodeQuery = /^\d+$/.test(trimmedQuery);
@@ -133,16 +130,6 @@ function LocationModalContent({ onClose }) {
     }
   };
 
-  const handleNotifySubmit = (e) => {
-    e.preventDefault();
-    if (!notifyEmail || !notifyEmail.includes('@')) {
-      toast.error('Please enter a valid email address');
-      return;
-    }
-    setIsNotified(true);
-    toast.success(`We will notify you at ${notifyEmail}!`);
-  };
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-in fade-in duration-200"
@@ -182,7 +169,7 @@ function LocationModalContent({ onClose }) {
             Where do you need service?
           </h2>
           <p className="text-xs sm:text-sm text-[#647269] mt-1">
-            Pick your area so we can show you the technicians and slots near you.
+            Pick your area to check that we cover it.
           </p>
         </div>
 
@@ -253,38 +240,9 @@ function LocationModalContent({ onClose }) {
                   Area not covered yet
                 </h3>
                 <p className="text-xs text-[#647269] max-w-sm mx-auto leading-relaxed">
-                  We don&apos;t serve pincode <strong className="text-[#191E1B]">{trimmedQuery}</strong> yet. We are actively onboarded in major metros and expanding rapidly.
+                  We don&apos;t serve pincode <strong className="text-[#191E1B]">{trimmedQuery}</strong> yet. Clear the search to pick an area we cover.
                 </p>
               </div>
-
-              {!isNotified ? (
-                <form
-                  onSubmit={handleNotifySubmit}
-                  className="flex flex-col sm:flex-row gap-2 max-w-sm mx-auto pt-1"
-                >
-                  <input
-                    type="email"
-                    value={notifyEmail}
-                    onChange={(e) => setNotifyEmail(e.target.value)}
-                    placeholder="Enter email to get notified"
-                    className="flex-1 px-3 py-2 text-xs rounded-xl border border-[#DDE4DB] bg-white focus:outline-none focus:border-[#173D32]"
-                    required
-                  />
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-[#173D32] hover:bg-[#245544] text-white text-xs font-semibold rounded-xl cursor-pointer shadow-2xs transition-colors shrink-0"
-                  >
-                    Notify me
-                  </button>
-                </form>
-              ) : (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-center gap-2 font-medium">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>
-                    Thank you! We&apos;ll notify you at {notifyEmail} when we launch in {trimmedQuery}.
-                  </span>
-                </div>
-              )}
             </div>
           ) : trimmedQuery ? (
             <div className="space-y-1.5">
@@ -353,7 +311,7 @@ function LocationModalContent({ onClose }) {
 
               <div className="space-y-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#647269] block px-1">
-                  Active Neighbourhoods in {currentCityObj.name}
+                  Areas we cover in {currentCityObj.name}
                 </span>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
@@ -393,8 +351,7 @@ function LocationModalContent({ onClose }) {
           )}
         </div>
 
-        <div className="pt-2 border-t border-[#DDE4DB]/70 flex items-center justify-between text-[11px] text-[#647269]">
-          <span>Technicians come from nearby, so they reach you faster.</span>
+        <div className="pt-2 border-t border-[#DDE4DB]/70 text-[11px]">
           <span className="font-semibold text-[#173D32]">30-Day Guarantee</span>
         </div>
       </div>
