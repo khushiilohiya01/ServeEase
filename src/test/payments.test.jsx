@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
+const PAID_BOOKING = 'SE-26K701';
+
 let apiRequest;
 
 const send = (method, path, body) => apiRequest(path, { method, body: JSON.stringify(body) });
@@ -155,5 +157,49 @@ describe('paying twice', () => {
     await payOnline(id);
     await payAfter(id);
     expect((await getBooking(id)).payment.status).toBe('succeeded');
+  });
+});
+
+describe('cancelling a booking', () => {
+  const cancelOnPage = async (id) => {
+    await openPage(`/bookings/${id}`);
+    await click('Cancel Booking');
+  };
+
+  it('refunds a paid booking and leaves it out of the totals', async () => {
+    await cancelOnPage(PAID_BOOKING);
+    expect(screen.getByText(/full refund of ₹4,248/i)).toBeInTheDocument();
+    await click('Yes, Cancel Booking');
+    expect(await screen.findByText('refunded (simulated)')).toBeInTheDocument();
+    expect(await getBooking(PAID_BOOKING)).toMatchObject({ status: 'cancelled', payment: { status: 'refunded', amount: 4248 } });
+
+    cleanup();
+    await openPage('/dashboard');
+    expect((await screen.findByText('Across 1 orders')).parentElement).toHaveTextContent('₹184');
+
+    cleanup();
+    await openPage('/payments');
+    expect((await screen.findByText('Across 1 transaction')).parentElement).toHaveTextContent('₹184');
+    expect(screen.getByText('refunded (simulated)')).toBeInTheDocument();
+  });
+
+  it('does not mention a refund for an unpaid booking', async () => {
+    const { id } = await book({ payment_method: 'pay_after_service' });
+    await cancelOnPage(id);
+    expect(screen.getByText("You haven't been charged for this booking.")).toBeInTheDocument();
+    expect(screen.queryByText(/refund/i)).not.toBeInTheDocument();
+    await click('Yes, Cancel Booking');
+    await screen.findByText('CANCELLED');
+    expect(screen.queryByText(/refund/i)).not.toBeInTheDocument();
+    expect((await getBooking(id)).payment.status).toBe('cancelled');
+  });
+
+  it('refunds paid bookings that an older version had already cancelled', async () => {
+    const saved = JSON.parse(localStorage.getItem('serveease_mock_bookings')) ?? (await apiRequest('/bookings')).data;
+    localStorage.setItem('serveease_mock_bookings', JSON.stringify(
+      saved.map((b) => (b.id === PAID_BOOKING ? { ...b, status: 'cancelled' } : b))
+    ));
+    await restartApp();
+    expect((await getBooking(PAID_BOOKING)).payment.status).toBe('refunded');
   });
 });

@@ -41,6 +41,7 @@ export const PAYMENT_STATUSES = {
   NOT_STARTED: 'not_started',
   PENDING: 'pending',
   SUCCEEDED: 'succeeded',
+  REFUNDED: 'refunded',
   FAILED: 'failed',
   CANCELLED: 'cancelled',
 };

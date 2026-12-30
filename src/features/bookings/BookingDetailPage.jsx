@@ -79,9 +79,14 @@ export function BookingDetailPage() {
         method: 'PATCH',
         body: JSON.stringify({ status: 'cancelled' }),
       });
-      setBooking(res?.data);
+      const cancelled = res?.data;
+      setBooking(cancelled);
       setIsCancelOpen(false);
-      toast.success('Booking has been cancelled.');
+      toast.success(
+        cancelled?.payment?.status === 'refunded'
+          ? `Booking cancelled. ${formatCurrency(cancelled.payment.amount)} refunded (simulated).`
+          : 'Booking has been cancelled.'
+      );
     } catch (err) {
       toast.error(err.message || 'Cancellation failed');
     } finally {
@@ -225,7 +230,7 @@ export function BookingDetailPage() {
               <CardTitle className="text-base flex items-center justify-between">
                 <span>Payment & Invoicing</span>
                 <Badge variant={booking.payment?.status === 'succeeded' ? 'success' : 'neutral'} size="sm">
-                  {booking.payment?.status || 'PENDING'}
+                  {booking.payment?.status === 'refunded' ? 'refunded (simulated)' : booking.payment?.status || 'PENDING'}
                 </Badge>
               </CardTitle>
             </CardHeader>
@@ -330,7 +335,9 @@ export function BookingDetailPage() {
       >
         <div className="space-y-4 pt-2 text-xs text-neutral-600">
           <p>
-            Cancel at least 2 hours before your slot and you'll get a full refund to the same payment method.
+            {booking.payment?.status === 'succeeded'
+              ? `You'll get a full refund of ${formatCurrency(booking.payment.amount)}. This is a demo, so the refund is simulated.`
+              : "You haven't been charged for this booking."}
           </p>
           <div className="flex justify-end gap-2 pt-4 border-t border-neutral-100">
             <Button variant="ghost" size="sm" onClick={() => setIsCancelOpen(false)}>

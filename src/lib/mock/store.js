@@ -76,9 +76,16 @@ function pendingPayment(booking) {
   };
 }
 
-// bookings saved by older versions could have no payment
+// Cancelling gives back money that was paid. The refund is simulated.
+function cancelPayment(payment) {
+  const status = { succeeded: 'refunded', pending: 'cancelled' }[payment.status];
+  return status ? { ...payment, status, updated_at: now() } : payment;
+}
+
+// bookings saved by older versions could have no payment, or a cancelled booking still marked as paid
 function repairSavedBooking(booking) {
-  return booking.payment ? booking : { ...booking, payment: pendingPayment(booking) };
+  const payment = booking.payment ?? pendingPayment(booking);
+  return { ...booking, payment: booking.status === 'cancelled' ? cancelPayment(payment) : payment };
 }
 
 export class MockStore {
@@ -283,6 +290,7 @@ export class MockStore {
         throw new ApiError(`A ${booking.status} booking can't be changed to ${status}.`, 409);
       }
       booking.status = status;
+      if (status === 'cancelled') booking.payment = cancelPayment(booking.payment);
     }
     if (scheduled_at) booking.scheduled_at = scheduled_at;
     if (typeof notes === 'string') booking.notes = notes;
@@ -351,7 +359,7 @@ export class MockStore {
   // payments live on their booking, so they can't drift out of sync;
   // only payments that really happened are listed
   listPayments() {
-    return this.listBookings().map((b) => b.payment).filter((p) => p.status === 'succeeded');
+    return this.listBookings().map((b) => b.payment).filter((p) => ['succeeded', 'refunded'].includes(p.status));
   }
 
   getPayment(id) {

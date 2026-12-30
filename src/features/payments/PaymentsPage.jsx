@@ -31,7 +31,8 @@ export function PaymentsPage() {
     loadPayments();
   }, []);
 
-  const totalPaid = payments.reduce((acc, p) => acc + (p.amount || 0), 0);
+  const paidPayments = payments.filter((p) => p.status === 'succeeded');
+  const totalPaid = paidPayments.reduce((acc, p) => acc + (p.amount || 0), 0);
 
   return (
     <div className="container-custom py-8 sm:py-12 space-y-8">
@@ -50,7 +51,7 @@ export function PaymentsPage() {
               {formatCurrency(totalPaid)}
             </span>
             <span className="text-xs text-neutral-500 mt-1 block">
-              Across {payments.length} transaction{payments.length === 1 ? '' : 's'}
+              Across {paidPayments.length} transaction{paidPayments.length === 1 ? '' : 's'}
             </span>
           </Card>
         </div>
@@ -115,7 +116,7 @@ export function PaymentsPage() {
                         variant={p.status === 'succeeded' ? 'success' : 'neutral'}
                         size="sm"
                       >
-                        {p.status}
+                        {p.status === 'refunded' ? 'refunded (simulated)' : p.status}
                       </Badge>
                     </td>
                     <td className="py-4 px-4 sm:px-6 text-right">

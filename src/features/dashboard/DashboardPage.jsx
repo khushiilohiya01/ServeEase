@@ -48,7 +48,8 @@ export function DashboardPage() {
     (b) => b.status === 'confirmed' || b.status === 'pending'
   );
   const completedCount = bookings.filter((b) => b.status === 'completed').length;
-  const totalSpent = payments.reduce((acc, p) => acc + (p.amount || 0), 0);
+  const paidPayments = payments.filter((p) => p.status === 'succeeded');
+  const totalSpent = paidPayments.reduce((acc, p) => acc + (p.amount || 0), 0);
   const firstName = user?.full_name ? user.full_name.split(' ')[0] : 'there';
   const hasBookings = bookings.length > 0;
 
@@ -143,7 +144,7 @@ export function DashboardPage() {
               <span className="text-2xl font-bold text-neutral-900">
                 {formatCurrency(totalSpent)}
               </span>
-              <span className="text-xs text-[#66716A] block mt-0.5">Across {payments.length} orders</span>
+              <span className="text-xs text-[#66716A] block mt-0.5">Across {paidPayments.length} orders</span>
             </div>
           </Card>
         </div>
