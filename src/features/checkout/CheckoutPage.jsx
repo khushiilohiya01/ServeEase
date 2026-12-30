@@ -161,7 +161,7 @@ export function CheckoutPage() {
             Checkout
           </Badge>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#191E1B] tracking-tight">
-            Pay for your booking
+            {offerOnline ? 'Pay for your booking' : 'Confirm your booking'}
           </h1>
           <p className="text-xs sm:text-sm text-[#647269] mt-1">
             Booking ID: {booking.id}

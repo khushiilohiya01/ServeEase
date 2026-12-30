@@ -420,15 +420,19 @@ export function CartCheckoutPage() {
             Confirm booking
           </Button>
 
-          <p className="text-center text-[11px] text-[#66716A]">
-            Pay after the job by UPI or cash.
-          </p>
+          {paymentOption === 'pay_after' && (
+            <p className="text-center text-[11px] text-[#66716A]">
+              Pay after the job by UPI or cash.
+            </p>
+          )}
 
           <div className="pt-3 border-t border-[#DDE3DA]/60 space-y-2 text-[11px] text-[#66716A]">
-            <div className="flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-[#173D32] shrink-0" />
-              <span>{PAYMENT_PROMISE}</span>
-            </div>
+            {paymentOption === 'pay_after' && (
+              <div className="flex items-center gap-2">
+                <CreditCard className="w-4 h-4 text-[#173D32] shrink-0" />
+                <span>{PAYMENT_PROMISE}</span>
+              </div>
+            )}
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#173D32] shrink-0" />
               <span>{GUARANTEE_PROMISE}</span>

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { PAYMENT_PROMISE } from '../lib/constants';
 import { slotToISO } from '../lib/dates';
 
 const PAID_BOOKING = 'SE-26K701';
@@ -295,6 +296,22 @@ describe('checkout page', () => {
   });
 });
 
+describe('cart checkout', () => {
+  it('promises payment after the job only when that option is selected', async () => {
+    localStorage.setItem('serveease_guest_cart', JSON.stringify([
+      { cartItemId: 'c1', serviceId: 'tap-leaking', name: 'Tap leaking', bhk: null, quantity: 1, price: 129 },
+    ]));
+    await openPage('/checkout');
+    await screen.findByText(/Flat 402/);
+    expect(screen.getByText('Pay after the job by UPI or cash.')).toBeInTheDocument();
+    expect(screen.getByText(PAYMENT_PROMISE)).toBeInTheDocument();
+
+    await click(/Online Payment/);
+    expect(screen.queryByText('Pay after the job by UPI or cash.')).not.toBeInTheDocument();
+    expect(screen.queryByText(PAYMENT_PROMISE)).not.toBeInTheDocument();
+  });
+});
+
 describe('bookings with nothing to pay yet', () => {
   it.each([
     ['checkout', '/checkout', 'Safety & Platform Fee'],
@@ -315,6 +332,13 @@ describe('bookings with nothing to pay yet', () => {
 
     await payAfter(id);
     expect(await getBooking(id)).toMatchObject({ status: 'confirmed', payment: { status: 'pending' } });
+  });
+
+  it('have a heading about confirming, not paying', async () => {
+    const { id } = await book({ service_id: QUOTE_SERVICE });
+    await openPage(`/checkout/${id}`);
+    expect(await screen.findByRole('heading', { name: 'Confirm your booking' })).toBeInTheDocument();
+    expect(screen.queryByText('Pay for your booking')).not.toBeInTheDocument();
   });
 
   it('can only be confirmed with pay after service on the checkout page', async () => {
