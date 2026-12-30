@@ -243,3 +243,24 @@ describe('unpaid bookings', () => {
     expect(screen.queryByText(/you're all booked/i)).not.toBeInTheDocument();
   });
 });
+
+describe('pay now link', () => {
+  it('leads from the booking details back to checkout', async () => {
+    const { id } = await book();
+    await openPage(`/bookings/${id}`);
+    fireEvent.click(await screen.findByRole('link', { name: 'Pay now' }));
+    expect(await screen.findByText('Pay for your booking')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['pay after service', (id) => payAfter(id)],
+    ['paid', (id) => payOnline(id)],
+    ['cancelled', (id) => setStatus(id, 'cancelled')],
+  ])('is hidden when the booking is %s', async (_name, change) => {
+    const { id } = await book();
+    await change(id);
+    await openPage(`/bookings/${id}`);
+    await screen.findByText(`Booking ${id}`);
+    expect(screen.queryByRole('link', { name: 'Pay now' })).not.toBeInTheDocument();
+  });
+});

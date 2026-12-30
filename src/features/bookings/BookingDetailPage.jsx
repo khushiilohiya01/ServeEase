@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   RotateCcw,
   XCircle,
+  CreditCard,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/apiClient';
 import { formatCurrency, formatDateTime, getStatusBadgeVariant } from '../../lib/formatters';
@@ -149,7 +150,14 @@ export function BookingDetailPage() {
         </div>
 
         {canModify && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {booking.status === 'pending' && (
+              <Link to={`/checkout/${booking.id}`}>
+                <Button variant="primary" size="sm" icon={CreditCard}>
+                  Pay now
+                </Button>
+              </Link>
+            )}
             <Button
               variant="outline"
               size="sm"
