@@ -4,7 +4,6 @@ import { TrustStrip } from '../../components/home/TrustStrip';
 import { ExploreServices } from '../../components/home/ExploreServices';
 import { BookingJourney } from '../../components/home/BookingJourney';
 import { WhyServeEase } from '../../components/home/WhyServeEase';
-import { Testimonials } from '../../components/home/Testimonials';
 import { FinalCTA } from '../../components/home/FinalCTA';
 
 export function HomePage() {
@@ -21,8 +20,6 @@ export function HomePage() {
       <BookingJourney />
 
       <WhyServeEase />
-
-      <Testimonials />
 
       <FinalCTA />
     </div>
