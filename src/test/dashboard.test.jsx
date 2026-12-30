@@ -57,3 +57,19 @@ describe('upcoming bookings on the dashboard', () => {
     expect((await apiRequest(`/bookings/${past}`)).data.status).toBe('confirmed');
   });
 });
+
+describe('the demo booking', () => {
+  it('is three days away, and was booked and paid for before today', async () => {
+    const { data: booking } = await apiRequest('/bookings/SE-26K701');
+    expect(new Date(booking.scheduled_at)).toEqual(new Date(2027, 5, 18, 10, 0));
+
+    const bookedAt = new Date(booking.created_at);
+    const paidAt = new Date(booking.payment.created_at);
+    expect(bookedAt).toEqual(addDays(TODAY, -2));
+    expect(paidAt - bookedAt).toBe(2 * 60_000);
+    expect(booking.updated_at).toBe(booking.payment.created_at);
+
+    await openDashboard();
+    expect((await screen.findByText('Next Appointment')).parentElement).toHaveTextContent('#SE-26K701');
+  });
+});

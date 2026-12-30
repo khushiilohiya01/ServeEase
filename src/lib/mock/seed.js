@@ -1,4 +1,5 @@
 import { SERVICES } from '../../data/servicesData';
+import { addDays, slotToISO, toDateKey } from '../dates';
 
 const findService = (id) => SERVICES.find((s) => s.id === id);
 
@@ -56,6 +57,12 @@ export const SEED_ADDRESSES = [
   },
 ];
 
+// dated from today, so a new visitor starts with a visit still to come
+const today = new Date();
+const visitAt = slotToISO(toDateKey(addDays(today, 3)), '10:00 AM - 12:00 PM');
+const bookedAt = addDays(today, -2);
+const paidAt = new Date(bookedAt.getTime() + 2 * 60 * 1000).toISOString();
+
 export const SEED_BOOKINGS = [
   {
     id: 'SE-26K701',
@@ -66,7 +73,7 @@ export const SEED_BOOKINGS = [
     quantity: 1,
     address_id: 1,
     address_snapshot: SEED_ADDRESSES[0],
-    scheduled_at: '2026-10-24T10:00:00Z',
+    scheduled_at: visitAt,
     status: 'confirmed',
     subtotal: 3999,
     discount_amount: 0,
@@ -74,8 +81,8 @@ export const SEED_BOOKINGS = [
     platform_fee: 49,
     total_amount: 4248,
     notes: 'Please ring bell 402 on arrival.',
-    created_at: '2026-10-10T09:30:00Z',
-    updated_at: '2026-10-10T09:32:00Z',
+    created_at: bookedAt.toISOString(),
+    updated_at: paidAt,
     payment: {
       id: 501,
       booking_id: 'SE-26K701',
@@ -85,7 +92,7 @@ export const SEED_BOOKINGS = [
       amount: 4248,
       currency: 'INR',
       status: 'succeeded',
-      created_at: '2026-10-10T09:32:00Z',
+      created_at: paidAt,
     },
   },
   {
