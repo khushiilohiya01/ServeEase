@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { PAYMENT_PROMISE } from '../lib/constants';
 import { slotToISO } from '../lib/dates';
@@ -306,9 +306,46 @@ describe('cart checkout', () => {
     expect(screen.getByText('Pay after the job by UPI or cash.')).toBeInTheDocument();
     expect(screen.getByText(PAYMENT_PROMISE)).toBeInTheDocument();
 
-    await click(/Online Payment/);
+    fireEvent.click(screen.getByRole('radio', { name: /Online Payment/ }));
     expect(screen.queryByText('Pay after the job by UPI or cash.')).not.toBeInTheDocument();
     expect(screen.queryByText(PAYMENT_PROMISE)).not.toBeInTheDocument();
+  });
+});
+
+describe('payment choices', () => {
+  const openChoices = async (path) => {
+    await openPage(path);
+    const group = within(await screen.findByRole('group', { name: 'Payment method' }));
+    return (name) => group.getByRole('radio', { name });
+  };
+
+  it('are a labelled group on the checkout page, and the chosen one is used', async () => {
+    const { id } = await book();
+    const choice = await openChoices(`/checkout/${id}`);
+    expect(choice(/Card/)).toBeChecked();
+    expect(choice(/Pay after the job/)).not.toBeChecked();
+
+    fireEvent.click(choice(/Pay after the job/));
+    expect(choice(/Pay after the job/)).toBeChecked();
+    expect(choice(/Card/)).not.toBeChecked();
+    await click('Confirm booking');
+    await screen.findByText(/you're all booked/i);
+    expect((await getBooking(id)).payment.status).toBe('pending');
+  });
+
+  it('are a labelled group in the cart checkout, and the chosen one is used', async () => {
+    localStorage.setItem('serveease_guest_cart', JSON.stringify([
+      { cartItemId: 'c1', serviceId: 'tap-leaking', name: 'Tap leaking', bhk: null, quantity: 1, price: 129 },
+    ]));
+    const choice = await openChoices('/checkout');
+    await screen.findByText(/Flat 402/);
+    expect(choice(/Pay After Service/)).toBeChecked();
+    expect(choice(/Online Payment/)).not.toBeChecked();
+
+    fireEvent.click(choice(/Online Payment/));
+    expect(choice(/Online Payment/)).toBeChecked();
+    await click('Confirm booking');
+    expect(await screen.findByText('Pay for your booking')).toBeInTheDocument();
   });
 });
 

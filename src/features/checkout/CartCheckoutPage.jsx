@@ -319,45 +319,56 @@ export function CartCheckoutPage() {
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setChosenOption('pay_after')}
-                className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
+            <fieldset className="min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <legend className="sr-only">Payment method</legend>
+              <label
+                className={`relative p-4 rounded-2xl border text-left flex items-start gap-3 transition-all cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#173D32] ${
                   paymentOption === 'pay_after'
                     ? 'border-[#173D32] bg-[#E8EBE2]/40 ring-1 ring-[#173D32]/20'
                     : 'border-[#DDE3DA] hover:border-[#173D32]/40'
                 }`}
               >
+                <input
+                  type="radio"
+                  name="payment"
+                  checked={paymentOption === 'pay_after'}
+                  onChange={() => setChosenOption('pay_after')}
+                  className="sr-only"
+                />
                 <Banknote className="w-5 h-5 text-[#173D32] shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="text-xs font-bold text-neutral-900">Pay After Service</h4>
-                  <p className="text-[11px] text-neutral-500 mt-0.5">
+                <span>
+                  <span className="block text-xs font-bold text-neutral-900">Pay After Service</span>
+                  <span className="block text-[11px] text-neutral-500 mt-0.5">
                     Check the work first, then pay by cash, UPI or card.
-                  </p>
-                </div>
-              </button>
+                  </span>
+                </span>
+              </label>
 
               {offerOnline && (
-                <button
-                  type="button"
-                  onClick={() => setChosenOption('online_payment')}
-                  className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
+                <label
+                  className={`relative p-4 rounded-2xl border text-left flex items-start gap-3 transition-all cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#173D32] ${
                     paymentOption === 'online_payment'
                       ? 'border-[#173D32] bg-[#E8EBE2]/40 ring-1 ring-[#173D32]/20'
                       : 'border-[#DDE3DA] hover:border-[#173D32]/40'
                   }`}
                 >
+                  <input
+                    type="radio"
+                    name="payment"
+                    checked={paymentOption === 'online_payment'}
+                    onChange={() => setChosenOption('online_payment')}
+                    className="sr-only"
+                  />
                   <CreditCard className="w-5 h-5 text-[#173D32] shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="text-xs font-bold text-neutral-900">Online Payment / UPI</h4>
-                    <p className="text-[11px] text-neutral-500 mt-0.5">
+                  <span>
+                    <span className="block text-xs font-bold text-neutral-900">Online Payment / UPI</span>
+                    <span className="block text-[11px] text-neutral-500 mt-0.5">
                       This is a demo payment. No real money will be charged.
-                    </p>
-                  </div>
-                </button>
+                    </span>
+                  </span>
+                </label>
               )}
-            </div>
+            </fieldset>
           </Card>
         </div>
 

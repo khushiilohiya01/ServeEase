@@ -172,84 +172,98 @@ export function CheckoutPage() {
               </CardHeader>
 
               <CardContent className="space-y-5">
-                {offerOnline && (
-                  <>
-                    <div className="p-4 rounded-xl bg-[#E8EDE7]/60 border border-[#DDE4DB] text-xs text-[#173D32] space-y-1">
-                      <div className="font-semibold flex items-center gap-1.5 text-[#173D32]">
-                        <ShieldCheck className="w-4 h-4 text-[#173D32]" />
-                        Pay online (demo)
+                <fieldset className="min-w-0 space-y-5">
+                  <legend className="sr-only">Payment method</legend>
+                  {offerOnline && (
+                    <>
+                      <div className="p-4 rounded-xl bg-[#E8EDE7]/60 border border-[#DDE4DB] text-xs text-[#173D32] space-y-1">
+                        <div className="font-semibold flex items-center gap-1.5 text-[#173D32]">
+                          <ShieldCheck className="w-4 h-4 text-[#173D32]" />
+                          Pay online (demo)
+                        </div>
+                        <p className="text-[#647269]">
+                          This is a demo payment. No real money will be charged.
+                        </p>
                       </div>
-                      <p className="text-[#647269]">
-                        This is a demo payment. No real money will be charged.
-                      </p>
-                    </div>
 
-                    <div
-                      onClick={() => setChosenMethod('card_sandbox')}
-                      className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                        paymentMethod === 'card_sandbox'
-                          ? 'border-[#173D32] bg-[#E8EDE7]/40 ring-2 ring-[#173D32]/20'
-                          : 'border-[#DDE4DB] bg-white hover:border-[#173D32]/40'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-2.5">
-                          <CreditCard className="w-5 h-5 text-[#173D32]" />
-                          <span className="text-sm font-semibold text-[#191E1B]">
-                            Credit / Debit Card / UPI
+                      <div
+                        className={`relative p-4 rounded-2xl border transition-all has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#173D32] ${
+                          paymentMethod === 'card_sandbox'
+                            ? 'border-[#173D32] bg-[#E8EDE7]/40 ring-2 ring-[#173D32]/20'
+                            : 'border-[#DDE4DB] bg-white hover:border-[#173D32]/40'
+                        }`}
+                      >
+                        {/* the label covers the whole box, so a click anywhere on it selects the card */}
+                        <label className="flex items-center justify-between mb-3 cursor-pointer after:absolute after:inset-0 after:z-10">
+                          <input
+                            type="radio"
+                            name="payment"
+                            checked={paymentMethod === 'card_sandbox'}
+                            onChange={() => setChosenMethod('card_sandbox')}
+                            className="sr-only"
+                          />
+                          <span className="flex items-center gap-2.5">
+                            <CreditCard className="w-5 h-5 text-[#173D32]" />
+                            <span className="text-sm font-semibold text-[#191E1B]">
+                              Credit / Debit Card / UPI
+                            </span>
                           </span>
-                        </div>
-                        <span className="text-xs font-semibold text-[#173D32] bg-[#E8EDE7] px-2 py-0.5 rounded">
-                          Fast Checkout
-                        </span>
-                      </div>
+                          <span className="text-xs font-semibold text-[#173D32] bg-[#E8EDE7] px-2 py-0.5 rounded">
+                            Fast Checkout
+                          </span>
+                        </label>
 
-                      <div className="space-y-3 pt-2">
-                        <Input
-                          label="Cardholder / Payer Name"
-                          value={cardData.name}
-                          onChange={(e) => setCardData({ ...cardData, name: e.target.value })}
-                          disabled
-                        />
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-3 pt-2">
                           <Input
-                            label="Card Number / UPI ID"
-                            value={cardData.number}
+                            label="Cardholder / Payer Name"
+                            value={cardData.name}
+                            onChange={(e) => setCardData({ ...cardData, name: e.target.value })}
                             disabled
                           />
-                          <Input
-                            label="Expires / CVV"
-                            value={`${cardData.expiry} • ${cardData.cvv}`}
-                            disabled
-                          />
+                          <div className="grid grid-cols-2 gap-3">
+                            <Input
+                              label="Card Number / UPI ID"
+                              value={cardData.number}
+                              disabled
+                            />
+                            <Input
+                              label="Expires / CVV"
+                              value={`${cardData.expiry} • ${cardData.cvv}`}
+                              disabled
+                            />
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </>
-                )}
+                    </>
+                  )}
 
-                <div
-                  onClick={() => setChosenMethod('pay_later')}
-                  className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                    paymentMethod === 'pay_later'
-                      ? 'border-[#173D32] bg-[#E8EDE7]/40 ring-2 ring-[#173D32]/20'
-                      : 'border-[#DDE4DB] bg-white hover:border-[#173D32]/40'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
+                  <label
+                    className={`relative block p-4 rounded-2xl border transition-all cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#173D32] ${
+                      paymentMethod === 'pay_later'
+                        ? 'border-[#173D32] bg-[#E8EDE7]/40 ring-2 ring-[#173D32]/20'
+                        : 'border-[#DDE4DB] bg-white hover:border-[#173D32]/40'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="payment"
+                      checked={paymentMethod === 'pay_later'}
+                      onChange={() => setChosenMethod('pay_later')}
+                      className="sr-only"
+                    />
+                    <span className="flex items-center gap-2.5">
                       <CheckCircle className="w-5 h-5 text-[#647269]" />
-                      <div>
+                      <span>
                         <span className="text-sm font-semibold text-[#191E1B] block">
                           Pay after the job
                         </span>
                         <span className="text-xs text-[#647269]">
                           Check the work first, then pay by UPI, cash or card.
                         </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                      </span>
+                    </span>
+                  </label>
+                </fieldset>
 
                 <div className="pt-4">
                   <Button
