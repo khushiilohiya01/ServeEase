@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   User,
   MapPin,
@@ -9,12 +9,14 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../lib/apiClient';
+import { useApiData } from '../../lib/useApiData';
 import { getAddressError, getChosenArea } from '../../lib/address';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { Modal } from '../../components/ui/Modal';
 import { Skeleton } from '../../components/ui/Skeleton';
 import toast from 'react-hot-toast';
@@ -31,8 +33,7 @@ const newAddressForm = () => ({
 
 export function ProfilePage() {
   const { user, updateProfile } = useAuth();
-  const [addresses, setAddresses] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: addresses, error, isLoading, retry, setData: setAddresses } = useApiData('/addresses', []);
 
   const [profileData, setProfileData] = useState({
     full_name: user?.full_name || '',
@@ -45,21 +46,6 @@ export function ProfilePage() {
   const [addressForm, setAddressForm] = useState(newAddressForm);
   const [isSavingAddress, setIsSavingAddress] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
-
-  useEffect(() => {
-    async function loadAddresses() {
-      setIsLoading(true);
-      try {
-        const res = await apiRequest('/addresses');
-        setAddresses(res?.data || []);
-      } catch (err) {
-        console.error('Failed to load addresses:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadAddresses();
-  }, []);
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -228,12 +214,20 @@ export function ProfilePage() {
             </CardHeader>
 
             <CardContent>
+              {error && (
+                <ErrorState
+                  title="We couldn't load your addresses"
+                  description="Check your connection and try again. You can still add a new address."
+                  onRetry={retry}
+                  className="mb-3"
+                />
+              )}
               {isLoading ? (
                 <div className="space-y-3">
                   <Skeleton className="h-24 rounded-xl" />
                   <Skeleton className="h-24 rounded-xl" />
                 </div>
-              ) : addresses.length === 0 ? (
+              ) : addresses.length === 0 && !error ? (
                 <div className="text-center py-8 text-xs text-neutral-500">
                   <p>No saved addresses in your account yet.</p>
                   <Button

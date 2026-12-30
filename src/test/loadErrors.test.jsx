@@ -6,6 +6,7 @@ let apiRequest;
 let MockStore;
 
 const send = (method, path, body) => apiRequest(path, { method, body: JSON.stringify(body) });
+const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const click = async (name, role = 'button') => fireEvent.click(await screen.findByRole(role, { name }));
 
 // the next call to a store method fails, as if the server was down
@@ -20,9 +21,11 @@ async function openPage(path) {
   const { BookingDetailPage } = await import('../features/bookings/BookingDetailPage');
   const { BookingsListPage } = await import('../features/bookings/BookingsListPage');
   const { BookingSuccessPage } = await import('../features/checkout/BookingSuccessPage');
+  const { CartCheckoutPage } = await import('../features/checkout/CartCheckoutPage');
   const { CheckoutPage } = await import('../features/checkout/CheckoutPage');
   const { DashboardPage } = await import('../features/dashboard/DashboardPage');
   const { PaymentsPage } = await import('../features/payments/PaymentsPage');
+  const { ProfilePage } = await import('../features/profile/ProfilePage');
   const { ServiceDetailPage } = await import('../features/services/ServiceDetailPage');
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -32,6 +35,8 @@ async function openPage(path) {
             <Route path="/bookings" element={<BookingsListPage />} />
             <Route path="/bookings/:bookingId" element={<BookingDetailPage />} />
             <Route path="/booking-success/:bookingId" element={<BookingSuccessPage />} />
+            <Route path="/checkout" element={<CartCheckoutPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
             <Route path="/checkout/:bookingId" element={<CheckoutPage />} />
             <Route path="/services/:serviceId" element={<ServiceDetailPage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
@@ -160,5 +165,69 @@ describe('a page for one booking or service', () => {
   it('skips checkout when the booking is already paid', async () => {
     await openPage('/checkout/SE-26K701');
     expect(await screen.findByText(/you're all booked/i)).toBeInTheDocument();
+  });
+});
+
+describe('saved addresses that fail to load', () => {
+  const ERROR = "We couldn't load your addresses";
+
+  it('leave the profile form working, and load again on retry', async () => {
+    failOnce('listAddresses');
+    await openPage('/profile');
+    expect(await screen.findByText(ERROR)).toBeInTheDocument();
+    expect(screen.queryByText('No saved addresses in your account yet.')).not.toBeInTheDocument();
+
+    type(/full name/i, 'Rahul S');
+    await click(/save profile changes/i);
+    await vi.waitFor(async () => expect((await apiRequest('/auth/me')).data.full_name).toBe('Rahul S'));
+
+    await click('Try Again');
+    expect(await screen.findByText(/Tower B/)).toBeInTheDocument();
+  });
+
+  it('do not stop a cart booking to a new address', async () => {
+    localStorage.setItem('serveease_guest_cart', JSON.stringify([
+      { cartItemId: 'c1', serviceId: 'tap-leaking', name: 'Tap leaking', bhk: null, quantity: 1, price: 129 },
+    ]));
+    failOnce('listAddresses');
+    await openPage('/checkout');
+    expect(await screen.findByText(ERROR)).toBeInTheDocument();
+
+    await click('Add New');
+    type(/street address/i, '12 Hill Road');
+    type(/city/i, 'Mumbai');
+    type(/state/i, 'Maharashtra');
+    type(/pincode/i, '400050');
+    await click('Save Address');
+
+    // the new address and the error are both on screen
+    expect(await screen.findByRole('radio', { name: /12 Hill Road/ })).toBeChecked();
+    expect(screen.getByText(ERROR)).toBeInTheDocument();
+
+    // a retry brings the others back and keeps the choice
+    await click('Try Again');
+    expect(await screen.findByRole('radio', { name: /Tower B/ })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: /12 Hill Road/ })).toBeChecked();
+    expect(screen.queryByText(ERROR)).not.toBeInTheDocument();
+
+    await click('Confirm booking');
+    await screen.findByText(/you're all booked/i);
+    const { data: [booking] } = await apiRequest('/bookings');
+    expect(booking.address_snapshot).toMatchObject({ line1: '12 Hill Road', city: 'Mumbai' });
+  });
+
+  it('open the cart address form if a retry finds there are none', async () => {
+    await send('POST', '/auth/login', { email: 'alex.rivera@example.com', password: 'demo1234' });
+    localStorage.setItem('serveease_guest_cart', JSON.stringify([
+      { cartItemId: 'c1', serviceId: 'tap-leaking', name: 'Tap leaking', bhk: null, quantity: 1, price: 129 },
+    ]));
+    failOnce('listAddresses');
+    await openPage('/checkout');
+    await click('Add New');
+    await click('Cancel');
+    expect(screen.queryByLabelText(/street address/i)).not.toBeInTheDocument();
+
+    await click('Try Again');
+    expect(await screen.findByLabelText(/street address/i)).toBeInTheDocument();
   });
 });

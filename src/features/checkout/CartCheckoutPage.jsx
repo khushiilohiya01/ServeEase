@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   MapPin,
@@ -11,10 +11,13 @@ import {
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { apiRequest } from '../../lib/apiClient';
+import { useApiData } from '../../lib/useApiData';
 import { getAddressError, getChosenArea } from '../../lib/address';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { Input } from '../../components/ui/Input';
+import { Skeleton } from '../../components/ui/Skeleton';
 import { TIME_SLOTS, PAYMENT_PROMISE, GUARANTEE_PROMISE } from '../../lib/constants';
 import { formatCurrency } from '../../lib/formatters';
 import { canPayOnline } from '../../lib/payments';
@@ -25,15 +28,15 @@ export function CartCheckoutPage() {
   const { items, subtotal, tax, platformFee, total, clearCart } = useCart();
   const navigate = useNavigate();
 
-  const [addresses, setAddresses] = useState([]);
-  const [selectedAddressId, setSelectedAddressId] = useState(null);
+  const { data: addresses, error, isLoading, retry, setData: setAddresses } = useApiData('/addresses', []);
+  const [chosenAddressId, setChosenAddressId] = useState(null);
   const [initialSlot] = useState(() => firstOpenSlot(TIME_SLOTS));
   const [selectedDate, setSelectedDate] = useState(initialSlot.date);
   const [selectedSlot, setSelectedSlot] = useState(initialSlot.slot);
   const [chosenOption, setChosenOption] = useState('pay_after');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isAddingAddress, setIsAddingAddress] = useState(false);
+  const [isFormOpened, setIsFormOpened] = useState(false);
   const [newAddress, setNewAddress] = useState(() => ({
     label: 'Home',
     line1: '',
@@ -43,24 +46,10 @@ export function CartCheckoutPage() {
   const offerOnline = canPayOnline(total);
   const paymentOption = offerOnline ? chosenOption : 'pay_after';
 
-  useEffect(() => {
-    async function loadAddresses() {
-      try {
-        const res = await apiRequest('/addresses');
-        const list = res?.data || [];
-        setAddresses(list);
-        if (list.length > 0) {
-          const defaultAddr = list.find((a) => a.is_default) || list[0];
-          setSelectedAddressId(defaultAddr.id);
-        } else {
-          setIsAddingAddress(true);
-        }
-      } catch {
-        // not fatal, user can still add an address
-      }
-    }
-    loadAddresses();
-  }, []);
+  const defaultAddress = addresses.find((a) => a.is_default) || addresses[0];
+  const selectedAddressId = chosenAddressId ?? defaultAddress?.id;
+  // the form also opens by itself when there is no saved address to pick
+  const isAddingAddress = isFormOpened || (!isLoading && !error && addresses.length === 0);
 
   if (items.length === 0) {
     return (
@@ -88,8 +77,8 @@ export function CartCheckoutPage() {
       });
       const created = res.data;
       setAddresses((prev) => [created, ...prev]);
-      setSelectedAddressId(created.id);
-      setIsAddingAddress(false);
+      setChosenAddressId(created.id);
+      setIsFormOpened(false);
       toast.success('Address added successfully');
     } catch (err) {
       toast.error(err.message || 'Failed to save address');
@@ -156,10 +145,10 @@ export function CartCheckoutPage() {
                   1. Service Address
                 </h2>
               </div>
-              {!isAddingAddress && (
+              {!isAddingAddress && !isLoading && (
                 <button
                   type="button"
-                  onClick={() => setIsAddingAddress(true)}
+                  onClick={() => setIsFormOpened(true)}
                   className="text-xs text-[#173D32] hover:text-[#245544] font-semibold cursor-pointer flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -168,7 +157,18 @@ export function CartCheckoutPage() {
               )}
             </div>
 
-            {isAddingAddress ? (
+            {error && (
+              <ErrorState
+                title="We couldn't load your addresses"
+                description="Check your connection and try again. You can still add a new address."
+                onRetry={retry}
+                className="mb-4"
+              />
+            )}
+
+            {isLoading ? (
+              <Skeleton className="h-20 rounded-xl" />
+            ) : isAddingAddress ? (
               <form onSubmit={handleAddNewAddress} className="space-y-3" noValidate>
                 <Input
                   label="Street Address / Flat No."
@@ -198,11 +198,11 @@ export function CartCheckoutPage() {
                   />
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
-                  {addresses.length > 0 && (
+                  {(addresses.length > 0 || error) && (
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => setIsAddingAddress(false)}
+                      onClick={() => setIsFormOpened(false)}
                     >
                       Cancel
                     </Button>
@@ -229,7 +229,7 @@ export function CartCheckoutPage() {
                           type="radio"
                           name="address"
                           checked={selectedAddressId === addr.id}
-                          onChange={() => setSelectedAddressId(addr.id)}
+                          onChange={() => setChosenAddressId(addr.id)}
                           className="text-[#173D32] focus:ring-[#173D32] cursor-pointer"
                         />
                         <div>
