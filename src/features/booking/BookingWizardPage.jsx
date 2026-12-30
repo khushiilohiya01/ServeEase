@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Plus,
@@ -9,6 +9,7 @@ import {
   Check,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/apiClient';
+import { useApiData } from '../../lib/useApiData';
 import { getAddressError, getChosenArea } from '../../lib/address';
 import { TIME_SLOTS } from '../../lib/constants';
 import { normalizeBhk, normalizeQuantity } from '../../data/servicesData';
@@ -18,6 +19,7 @@ import { DateSlotPicker } from '../../components/booking/DateSlotPicker';
 import { PriceSummary } from '../../components/booking/PriceSummary';
 import { Button } from '../../components/ui/Button';
 import { Card, CardContent } from '../../components/ui/Card';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { Input } from '../../components/ui/Input';
 import { Textarea } from '../../components/ui/Textarea';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -31,9 +33,10 @@ export function BookingWizardPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const [service, setService] = useState(null);
-  const [addresses, setAddresses] = useState([]);
-  const [isLoadingService, setIsLoadingService] = useState(true);
+  const serviceLoad = useApiData(`/services/${serviceId}`);
+  const addressesLoad = useApiData('/addresses', []);
+  const service = serviceLoad.data;
+  const addresses = addressesLoad.data;
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [currentStep, setCurrentStep] = useState(1);
@@ -48,10 +51,10 @@ export function BookingWizardPage() {
   const [initialSlot] = useState(() => firstOpenSlot(TIME_SLOTS));
   const [selectedDate, setSelectedDate] = useState(initialSlot.date);
   const [selectedSlot, setSelectedSlot] = useState(initialSlot.slot);
-  const [selectedAddressId, setSelectedAddressId] = useState(null);
+  const [chosenAddressId, setChosenAddressId] = useState(null);
   const [notes, setNotes] = useState('');
 
-  const [isAddingNewAddress, setIsAddingNewAddress] = useState(false);
+  const [isFormOpened, setIsFormOpened] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [newAddress, setNewAddress] = useState(() => ({
     label: 'Home',
@@ -62,35 +65,11 @@ export function BookingWizardPage() {
     is_default: true,
   }));
 
-  useEffect(() => {
-    async function loadData() {
-      setIsLoadingService(true);
-      try {
-        const [serviceRes, addressesRes] = await Promise.all([
-          apiRequest(`/services/${serviceId}`),
-          apiRequest('/addresses'),
-        ]);
-
-        const sData = serviceRes?.data;
-        setService(sData);
-
-        const aData = addressesRes?.data || [];
-        setAddresses(aData);
-        if (aData.length > 0) {
-          const defaultAddr = aData.find((a) => a.is_default) || aData[0];
-          setSelectedAddressId(defaultAddr.id);
-        } else {
-          setIsAddingNewAddress(true);
-        }
-      } catch (err) {
-        toast.error(err.message || 'Error loading booking requirements');
-      } finally {
-        setIsLoadingService(false);
-      }
-    }
-
-    loadData();
-  }, [serviceId]);
+  const defaultAddress = addresses.find((a) => a.is_default) || addresses[0];
+  const selectedAddressId = chosenAddressId ?? defaultAddress?.id;
+  // the form also opens by itself when there is no saved address to pick
+  const isAddingNewAddress =
+    isFormOpened || (!addressesLoad.isLoading && !addressesLoad.error && addresses.length === 0);
 
   const handleUseCurrentLocation = async () => {
     setIsLocating(true);
@@ -110,7 +89,7 @@ export function BookingWizardPage() {
       } else {
         toast.error('Found you, but could not look up the address. Please type it in.');
       }
-      setIsAddingNewAddress(true);
+      setIsFormOpened(true);
     } catch (err) {
       toast.error(describeGeoError(err));
     } finally {
@@ -131,9 +110,9 @@ export function BookingWizardPage() {
         body: JSON.stringify(newAddress),
       });
       const created = res?.data;
-      setAddresses((prev) => [...prev, created]);
-      setSelectedAddressId(created.id);
-      setIsAddingNewAddress(false);
+      addressesLoad.setData((prev) => [...prev, created]);
+      setChosenAddressId(created.id);
+      setIsFormOpened(false);
       toast.success('Address saved to your address book!');
     } catch (err) {
       toast.error(err.message || 'Could not save address');
@@ -201,7 +180,7 @@ export function BookingWizardPage() {
     }
   };
 
-  if (isLoadingService) {
+  if (serviceLoad.isLoading) {
     return (
       <div className="container-custom py-12 space-y-8">
         <Skeleton className="h-10 w-96 mx-auto rounded-xl" />
@@ -217,10 +196,25 @@ export function BookingWizardPage() {
     );
   }
 
+  if (serviceLoad.error && serviceLoad.error.status !== 404) {
+    return (
+      <div className="container-custom py-16">
+        <ErrorState
+          title="We couldn't load this service"
+          description="Check your connection and try again."
+          onRetry={serviceLoad.retry}
+        />
+      </div>
+    );
+  }
+
   if (!service) {
     return (
       <div className="container-custom py-16 text-center">
         <p className="text-neutral-500">Service not found.</p>
+        <Link to="/services" className="text-[#173D32] text-xs font-bold mt-2 inline-block">
+          Explore Services
+        </Link>
       </div>
     );
   }
@@ -300,11 +294,11 @@ export function BookingWizardPage() {
                         >
                           Use My Location
                         </Button>
-                        {!isAddingNewAddress && (
+                        {!isAddingNewAddress && !addressesLoad.isLoading && (
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setIsAddingNewAddress(true)}
+                            onClick={() => setIsFormOpened(true)}
                             icon={Plus}
                           >
                             New Address
@@ -313,7 +307,17 @@ export function BookingWizardPage() {
                       </div>
                     </div>
 
-                    {!isAddingNewAddress && addresses.length > 0 && (
+                    {addressesLoad.error && (
+                      <ErrorState
+                        title="We couldn't load your addresses"
+                        description="Check your connection and try again. You can still add a new address."
+                        onRetry={addressesLoad.retry}
+                      />
+                    )}
+
+                    {addressesLoad.isLoading && <Skeleton className="h-20 rounded-xl" />}
+
+                    {!addressesLoad.isLoading && !isAddingNewAddress && addresses.length > 0 && (
                       <div className="space-y-3">
                         <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-700">
                           Saved Addresses
@@ -324,7 +328,7 @@ export function BookingWizardPage() {
                             return (
                               <div
                                 key={addr.id}
-                                onClick={() => setSelectedAddressId(addr.id)}
+                                onClick={() => setChosenAddressId(addr.id)}
                                 className={`p-4 rounded-xl border transition-all cursor-pointer relative ${
                                   isSelected
                                     ? 'border-teal-700 bg-teal-50/30 ring-2 ring-teal-700/20'
@@ -352,16 +356,16 @@ export function BookingWizardPage() {
                       </div>
                     )}
 
-                    {isAddingNewAddress && (
+                    {!addressesLoad.isLoading && isAddingNewAddress && (
                       <div className="bg-neutral-50 p-5 rounded-2xl border border-neutral-200 space-y-4">
                         <div className="flex justify-between items-center">
                           <h3 className="text-xs font-bold text-neutral-900 uppercase tracking-wider">
                             Enter Address Details
                           </h3>
-                          {addresses.length > 0 && (
+                          {(addresses.length > 0 || addressesLoad.error) && (
                             <button
                               type="button"
-                              onClick={() => setIsAddingNewAddress(false)}
+                              onClick={() => setIsFormOpened(false)}
                               className="text-xs text-teal-700 font-semibold"
                             >
                               Cancel / Use Saved

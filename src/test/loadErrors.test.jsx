@@ -19,6 +19,7 @@ async function openPage(path) {
   const { AuthProvider } = await import('../context/AuthContext');
   const { CartProvider } = await import('../context/CartContext');
   const { BookingDetailPage } = await import('../features/bookings/BookingDetailPage');
+  const { BookingWizardPage } = await import('../features/booking/BookingWizardPage');
   const { BookingsListPage } = await import('../features/bookings/BookingsListPage');
   const { BookingSuccessPage } = await import('../features/checkout/BookingSuccessPage');
   const { CartCheckoutPage } = await import('../features/checkout/CartCheckoutPage');
@@ -35,6 +36,7 @@ async function openPage(path) {
             <Route path="/bookings" element={<BookingsListPage />} />
             <Route path="/bookings/:bookingId" element={<BookingDetailPage />} />
             <Route path="/booking-success/:bookingId" element={<BookingSuccessPage />} />
+            <Route path="/booking/:serviceId" element={<BookingWizardPage />} />
             <Route path="/checkout" element={<CartCheckoutPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/checkout/:bookingId" element={<CheckoutPage />} />
@@ -229,5 +231,51 @@ describe('saved addresses that fail to load', () => {
 
     await click('Try Again');
     expect(await screen.findByLabelText(/street address/i)).toBeInTheDocument();
+  });
+});
+
+describe('booking form', () => {
+  it('can still book a new address when the saved ones fail to load', async () => {
+    failOnce('listAddresses');
+    await openPage('/booking/tap-leaking');
+    await click('Continue to Address');
+    expect(await screen.findByText("We couldn't load your addresses")).toBeInTheDocument();
+
+    await click('New Address');
+    type(/street line 1/i, '12 Hill Road');
+    type(/city/i, 'Mumbai');
+    type(/state/i, 'Maharashtra');
+    type(/pin code/i, '400050');
+    await click('Review Booking');
+    await click('Proceed to Checkout');
+    await screen.findByText('Pay for your booking');
+    const { data: [booking] } = await apiRequest('/bookings');
+    expect(booking.address_snapshot).toMatchObject({ line1: '12 Hill Road', city: 'Mumbai' });
+  });
+
+  it('brings the saved addresses back on retry, with the default selected', async () => {
+    failOnce('listAddresses');
+    await openPage('/booking/tap-leaking');
+    await click('Continue to Address');
+    await click('Try Again');
+    expect(await screen.findByText(/Tower B/)).toBeInTheDocument();
+    await click('Review Booking');
+    expect(await screen.findByText(/Home: Flat 402/)).toBeInTheDocument();
+  });
+
+  it('offers a retry when the service fails to load', async () => {
+    failOnce('getService');
+    await openPage('/booking/tap-leaking');
+    expect(await screen.findByText("We couldn't load this service")).toBeInTheDocument();
+    expect(screen.queryByText('Service not found.')).not.toBeInTheDocument();
+    await click('Try Again');
+    expect(await screen.findByText('Step 1: Pick a date and time')).toBeInTheDocument();
+  });
+
+  it('leads back to the services when the service does not exist', async () => {
+    await openPage('/booking/no-such-service');
+    expect(await screen.findByText('Service not found.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Explore Services' })).toHaveAttribute('href', '/services');
+    expect(screen.queryByRole('button', { name: 'Try Again' })).not.toBeInTheDocument();
   });
 });
