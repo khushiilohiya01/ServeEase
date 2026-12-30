@@ -371,7 +371,7 @@ export function CartCheckoutPage() {
                   <p className="font-bold text-neutral-900">{i.name}</p>
                   {i.bhk && (
                     <span className="text-[10px] text-[#173D32] font-semibold bg-[#E8EBE2] px-1.5 py-0.5 rounded">
-                      {i.bhk} BHK Scope
+                      {i.bhk} Scope
                     </span>
                   )}
                 </div>

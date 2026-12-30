@@ -762,16 +762,28 @@ export function getRoomSymptomChips(roomId) {
   return ROOM_SYMPTOM_CHIPS[roomId] || [];
 }
 
+// Flat sizes a service has a price for, e.g. ['1BHK', '2BHK', '3BHK'].
+export function getBhkSizes(pricing) {
+  return pricing?.kind === 'per_bhk' ? Object.keys(pricing.prices) : [];
+}
+
+// Turns any size into one of the service's price keys. Older carts saved plain
+// numbers, so 3 becomes '3BHK'. Sizes without a price become '2BHK'.
+export function normalizeBhk(pricing, size) {
+  const sizes = getBhkSizes(pricing);
+  if (sizes.length === 0) return null;
+  const rooms = /^(\d+)(BHK\+?)?$/i.exec(String(size).trim())?.[1];
+  return sizes.find((key) => rooms && parseInt(key, 10) === Number(rooms)) ?? '2BHK';
+}
+
 export function formatPricingDisplay(pricing, selectedBhk = '2BHK') {
   if (!pricing) return 'Price on request';
 
   switch (pricing.kind) {
     case 'fixed':
       return `₹${pricing.price.toLocaleString('en-IN')}`;
-    case 'per_bhk': {
-      const price = pricing.prices[selectedBhk] ?? pricing.prices['2BHK'] ?? Object.values(pricing.prices)[0];
-      return `₹${price.toLocaleString('en-IN')}`;
-    }
+    case 'per_bhk':
+      return `₹${pricing.prices[normalizeBhk(pricing, selectedBhk)].toLocaleString('en-IN')}`;
     case 'per_unit':
       return `₹${pricing.price.toLocaleString('en-IN')} per ${pricing.unitLabel}${pricing.min ? ` (min ${pricing.min}${pricing.unitLabel === 'sq ft' ? '₹' : ''})` : ''}`;
     case 'inspection':
@@ -791,7 +803,7 @@ export function getServiceNumericPrice(service, selectedBhk = '2BHK', quantity =
     case 'fixed':
       return pricing.price;
     case 'per_bhk':
-      return pricing.prices[selectedBhk] ?? pricing.prices['2BHK'] ?? Object.values(pricing.prices)[0] ?? 0;
+      return pricing.prices[normalizeBhk(pricing, selectedBhk)];
     case 'per_unit': {
       const effectiveQty = pricing.min ? Math.max(quantity, pricing.min) : quantity;
       return pricing.price * effectiveQty;

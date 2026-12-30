@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { formatCurrency } from '../../lib/formatters';
+import { getBhkSizes } from '../../data/servicesData';
 import { PAYMENT_PROMISE, GUARANTEE_PROMISE } from '../../lib/constants';
 import { ServiceSpotIllustration } from '../../components/illustrations/ServiceSpotIllustration';
 import { listItem } from '../../lib/motion';
@@ -105,18 +106,18 @@ export function CartPage() {
                               Apartment Size:
                             </span>
                             <div className="inline-flex rounded-lg border border-[#DDE4DB] bg-[#F7F8F4] p-0.5">
-                              {[1, 2, 3, 4].map((level) => (
+                              {getBhkSizes(item.pricing).map((size) => (
                                 <button
-                                  key={level}
+                                  key={size}
                                   type="button"
-                                  onClick={() => updateBhk(item.cartItemId, level)}
+                                  onClick={() => updateBhk(item.cartItemId, size)}
                                   className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-                                    item.bhk === level
+                                    item.bhk === size
                                       ? 'bg-[#173D32] text-white shadow-xs'
                                       : 'text-[#647269] hover:text-[#191E1B]'
                                   }`}
                                 >
-                                  {level} BHK
+                                  {size}
                                 </button>
                               ))}
                             </div>

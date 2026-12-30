@@ -4,7 +4,7 @@ import { Check, Clock, Plus } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { formatDuration } from '../../lib/formatters';
 import { useCart } from '../../context/CartContext';
-import { formatPricingDisplay } from '../../data/servicesData';
+import { formatPricingDisplay, getBhkSizes, normalizeBhk } from '../../data/servicesData';
 import { ServiceSpotIllustration } from '../illustrations/ServiceSpotIllustration';
 
 export function ServiceCard({ service }) {
@@ -55,8 +55,8 @@ export function ServiceCard({ service }) {
 
           {pricing?.kind === 'per_bhk' && (
             <div className="mt-3 flex items-center gap-1 p-1 bg-[#F7F8F4] border border-[#DDE4DB] rounded-lg">
-              {['1BHK', '2BHK', '3BHK'].map((bhk) => {
-                const isSelected = (selectedBhk || '2BHK') === bhk;
+              {getBhkSizes(pricing).map((bhk) => {
+                const isSelected = normalizeBhk(pricing, selectedBhk) === bhk;
                 return (
                   <button
                     key={bhk}

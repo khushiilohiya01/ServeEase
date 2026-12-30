@@ -1,15 +1,23 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { priceBreakdown } from '../lib/pricing';
-import { getServiceNumericPrice } from '../data/servicesData';
+import { SERVICES, getServiceNumericPrice, normalizeBhk } from '../data/servicesData';
 
 const CartContext = createContext(null);
+
+// saved carts can hold old sizes and prices, so work both out again
+function refreshSavedItem(item) {
+  const service = SERVICES.find((s) => s.id === item.serviceId);
+  if (!service) return item;
+  const bhk = normalizeBhk(service.pricing, item.bhk);
+  return { ...item, pricing: service.pricing, bhk, price: getServiceNumericPrice(service, bhk, item.quantity) };
+}
 
 export function CartProvider({ children }) {
   const [items, setItems] = useState(() => {
     try {
       const saved = localStorage.getItem('serveease_guest_cart');
-      return saved ? JSON.parse(saved) : [];
+      return saved ? JSON.parse(saved).map(refreshSavedItem) : [];
     } catch {
       return [];
     }
@@ -42,9 +50,10 @@ export function CartProvider({ children }) {
 
   const addToCart = (service, options = {}) => {
     if (!service) return;
-    const effectiveBhk = service.pricing?.kind === 'per_bhk'
-      ? (typeof options === 'string' ? options : (options.bhk || selectedBhk))
-      : null;
+    const effectiveBhk = normalizeBhk(
+      service.pricing,
+      typeof options === 'string' ? options : (options.bhk || selectedBhk)
+    );
 
     const quantity = typeof options === 'object' && options?.quantity
       ? options.quantity
@@ -77,7 +86,7 @@ export function CartProvider({ children }) {
     const updated = [...items];
     let addedCount = 0;
     servicesList.forEach(({ service, bhk = selectedBhk, quantity = 1 }) => {
-      const effectiveBhk = service.pricing?.kind === 'per_bhk' ? bhk : null;
+      const effectiveBhk = normalizeBhk(service.pricing, bhk);
       const exists = updated.some((i) => i.serviceId === service.id && i.bhk === effectiveBhk);
       if (!exists) {
         const price = getServiceNumericPrice(service, effectiveBhk, quantity);
@@ -113,7 +122,7 @@ export function CartProvider({ children }) {
 
   // per-BHK services count as in the cart only for the BHK that was added
   const isInCart = (service, bhk = selectedBhk) => {
-    const effectiveBhk = service.pricing?.kind === 'per_bhk' ? bhk : null;
+    const effectiveBhk = normalizeBhk(service.pricing, bhk);
     return items.some((i) => i.serviceId === service.id && i.bhk === effectiveBhk);
   };
 
@@ -121,12 +130,8 @@ export function CartProvider({ children }) {
     setItems((prev) =>
       prev.map((item) => {
         if (item.cartItemId === cartItemId && item.pricing?.kind === 'per_bhk') {
-          const newPrice = item.pricing.prices[newBhk] ?? item.price;
-          return {
-            ...item,
-            bhk: newBhk,
-            price: newPrice,
-          };
+          const bhk = normalizeBhk(item.pricing, newBhk);
+          return { ...item, bhk, price: item.pricing.prices[bhk] };
         }
         return item;
       })

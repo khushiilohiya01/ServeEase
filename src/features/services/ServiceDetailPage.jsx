@@ -20,7 +20,7 @@ import { Card, CardContent } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { useCart } from '../../context/CartContext';
-import { formatPricingDisplay } from '../../data/servicesData';
+import { formatPricingDisplay, getBhkSizes, normalizeBhk } from '../../data/servicesData';
 import { ServiceSpotIllustration } from '../../components/illustrations/ServiceSpotIllustration';
 
 export function ServiceDetailPage() {
@@ -98,6 +98,7 @@ export function ServiceDetailPage() {
   const duration = service.durationMins;
   const inclusions = service.includes;
   const pricing = service.pricing;
+  const bhk = normalizeBhk(pricing, selectedBhk);
 
   return (
     <div className="container-custom py-8 sm:py-12">
@@ -210,9 +211,7 @@ export function ServiceDetailPage() {
                 </span>
 
                 <div className="text-2xl sm:text-3xl font-bold text-[#191E1B]">
-                  {pricing?.kind === 'per_bhk'
-                    ? `₹${(pricing.prices[selectedBhk] ?? pricing.prices['2BHK'] ?? 0).toLocaleString('en-IN')}`
-                    : pricing?.kind === 'per_unit'
+                  {pricing?.kind === 'per_unit'
                     ? `₹${(pricing.price * unitQuantity).toLocaleString('en-IN')}`
                     : formatPricingDisplay(pricing, selectedBhk)}
                 </div>
@@ -236,20 +235,20 @@ export function ServiceDetailPage() {
                     Select Home Size:
                   </label>
                   <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#F7F8F4] border border-[#DDE4DB] rounded-xl">
-                    {['1BHK', '2BHK', '3BHK'].map((bhk) => {
-                      const isSelected = selectedBhk === bhk;
+                    {getBhkSizes(pricing).filter((size) => size !== '4BHK+').map((size) => {
+                      const isSelected = bhk === size;
                       return (
                         <button
-                          key={bhk}
+                          key={size}
                           type="button"
-                          onClick={() => setSelectedBhk(bhk)}
+                          onClick={() => setSelectedBhk(size)}
                           className={`py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                             isSelected
                               ? 'bg-[#173D32] text-white shadow-2xs'
                               : 'text-[#647269] hover:text-[#191E1B]'
                           }`}
                         >
-                          {bhk}
+                          {size}
                         </button>
                       );
                     })}
@@ -259,7 +258,7 @@ export function ServiceDetailPage() {
                       type="button"
                       onClick={() => setSelectedBhk('4BHK+')}
                       className={`w-full py-1.5 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
-                        selectedBhk === '4BHK+'
+                        bhk === '4BHK+'
                           ? 'bg-[#173D32] text-white border-[#173D32]'
                           : 'border-[#DDE4DB] text-[#647269] hover:text-[#191E1B]'
                       }`}
