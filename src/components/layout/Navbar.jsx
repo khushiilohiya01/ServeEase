@@ -82,8 +82,14 @@ export function Navbar() {
     } else {
       document.body.style.overflow = '';
     }
+    // the menu is hidden from 1024px up, so close it there or the page can't scroll
+    const closeOnDesktop = () => {
+      if (window.innerWidth >= 1024) setMobileMenuOpen(false);
+    };
+    window.addEventListener('resize', closeOnDesktop);
     return () => {
       document.body.style.overflow = '';
+      window.removeEventListener('resize', closeOnDesktop);
     };
   }, [mobileMenuOpen]);
 
@@ -237,7 +243,7 @@ export function Navbar() {
             </button>
           </nav>
 
-          <div className="hidden sm:flex items-center gap-2 xl:gap-3">
+          <div className="hidden lg:flex items-center gap-2 xl:gap-3">
             <button
               type="button"
               onClick={() => setIsLocationModalOpen(true)}
@@ -328,7 +334,7 @@ export function Navbar() {
                         className="flex items-center gap-2.5 px-4 py-2 text-xs text-[#191E1B] hover:bg-[#F7F7F2] font-medium"
                       >
                         <CreditCard className="w-3.5 h-3.5 text-[#66716A]" />
-                        Payment Methods
+                        Payments
                       </Link>
 
                       <Link
@@ -375,7 +381,7 @@ export function Navbar() {
             </Link>
           </div>
 
-          <div className="flex sm:hidden items-center gap-2">
+          <div className="flex lg:hidden items-center gap-2">
             <Link
               to="/cart"
               aria-label={`View cart with ${cartCount} items`}
@@ -526,6 +532,14 @@ export function Navbar() {
                       >
                         <Calendar className="w-4 h-4 text-[#66716A]" />
                         <span>Bookings</span>
+                      </Link>
+                      <Link
+                        to="/payments"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-[#191E1B] hover:bg-[#E8EBE2]"
+                      >
+                        <CreditCard className="w-4 h-4 text-[#66716A]" />
+                        <span>Payments</span>
                       </Link>
                       <Link
                         to="/profile"
