@@ -266,3 +266,9 @@ describe('profile', () => {
     await expect(send('PATCH', '/auth/me', { full_name: 'Someone' })).rejects.toMatchObject({ status: 401 });
   });
 });
+
+it.each(LOGIN_FORMS)('%s has no "Forgot password" or "Remember me"', async (_name, openForm) => {
+  await openForm();
+  expect(screen.queryByText(/forgot password/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/remember me/i)).not.toBeInTheDocument();
+});

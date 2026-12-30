@@ -16,7 +16,6 @@ export function LoginPage() {
 
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
@@ -138,21 +137,12 @@ export function LoginPage() {
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="login-password"
-                className="block text-xs font-semibold text-neutral-800"
-              >
-                Password
-              </label>
-              <button
-                type="button"
-                onClick={() => toast('Use sample password "demopassword" or autofill below.', { icon: '🔑' })}
-                className="text-xs text-teal-700 hover:underline font-medium cursor-pointer"
-              >
-                Forgot password?
-              </button>
-            </div>
+            <label
+              htmlFor="login-password"
+              className="block text-xs font-semibold text-neutral-800 mb-1.5"
+            >
+              Password
+            </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
                 <Lock className="w-4 h-4" />
@@ -178,22 +168,6 @@ export function LoginPage() {
               </button>
             </div>
             <FieldError id="login-password-error" message={errors.password} />
-          </div>
-
-          <div className="flex items-center gap-2 pt-0.5">
-            <input
-              id="login-remember-me"
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="w-4 h-4 rounded text-teal-700 border-neutral-300 focus:ring-teal-700 cursor-pointer"
-            />
-            <label
-              htmlFor="login-remember-me"
-              className="text-xs text-neutral-600 select-none cursor-pointer"
-            >
-              Remember me on this browser
-            </label>
           </div>
 
           <button

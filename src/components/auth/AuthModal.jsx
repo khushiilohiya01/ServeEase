@@ -27,7 +27,6 @@ export function AuthModal() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [agreeTerms, setAgreeTerms] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
@@ -292,23 +291,12 @@ export function AuthModal() {
           )}
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="auth-password"
-                className="block text-xs font-semibold text-neutral-800"
-              >
-                Password
-              </label>
-              {mode === 'signin' && (
-                <button
-                  type="button"
-                  onClick={() => toast('Enter your registered password or click autofill below.', { icon: '🔑' })}
-                  className="text-xs text-[#173D32] hover:underline font-semibold cursor-pointer"
-                >
-                  Forgot password?
-                </button>
-              )}
-            </div>
+            <label
+              htmlFor="auth-password"
+              className="block text-xs font-semibold text-neutral-800 mb-1.5"
+            >
+              Password
+            </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
                 <Lock className="w-4 h-4" />
@@ -397,24 +385,6 @@ export function AuthModal() {
                 />
               </div>
               <FieldError id="auth-confirm-password-error" message={errors.confirm_password} />
-            </div>
-          )}
-
-          {mode === 'signin' && (
-            <div className="flex items-center gap-2 pt-0.5">
-              <input
-                id="auth-remember-me"
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded text-[#173D32] border-[#DDE3DA] focus:ring-[#173D32] cursor-pointer"
-              />
-              <label
-                htmlFor="auth-remember-me"
-                className="text-xs text-neutral-600 select-none cursor-pointer"
-              >
-                Remember me on this browser
-              </label>
             </div>
           )}
 
