@@ -5,7 +5,7 @@ const PROPOSITIONS = [
   {
     icon: ShieldCheck,
     title: 'Reliable home care',
-    desc: 'We check ID and past work, and test every technician on an actual job before they get any bookings.',
+    desc: 'Every job is done by a technician we have checked.',
   },
   {
     icon: CalendarCheck,
@@ -15,7 +15,7 @@ const PROPOSITIONS = [
   {
     icon: Receipt,
     title: 'Clear service information',
-    desc: 'You see what is included and what it costs before you book. No haggling at the door and no surprise charges for travel or parts.',
+    desc: 'You see what is included and how it is priced before you book. Spare parts are billed at MRP.',
   },
 ];
 

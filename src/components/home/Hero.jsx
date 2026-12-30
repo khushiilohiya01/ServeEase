@@ -11,7 +11,6 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { SERVICES, formatPricingDisplay, getRoomSymptomChips } from '../../data/servicesData';
-import { getLocalityProof } from '../../data/locationsData';
 import { HERO_PLACEHOLDERS, getHeroSymptomChips } from '../../data/heroData';
 import { FlatCutawaySvg } from './FlatCutawaySvg';
 import { ServiceSpotIllustration } from '../illustrations/ServiceSpotIllustration';
@@ -31,7 +30,7 @@ export function Hero() {
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [selectedRoom, setSelectedRoom] = useState(null);
 
-  const { selectedCity = 'Bengaluru', selectedLocality = 'Koramangala' } = useAuth();
+  const { selectedCity = 'Bengaluru' } = useAuth();
   const { selectedBhk } = useCart();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -147,8 +146,6 @@ export function Hero() {
     setSelectedIndex(-1);
     inputRef.current?.focus();
   };
-
-  const proofText = getLocalityProof(selectedLocality);
 
   return (
     <section className="relative bg-[#F7F8F4] border-b border-[#DDE4DB] py-6 sm:py-8 lg:py-10 overflow-visible">
@@ -445,14 +442,6 @@ export function Hero() {
               >
                 How It Works
               </button>
-            </div>
-
-            <div className="flex items-center gap-2 pt-1 text-xs font-semibold text-[#173D32]">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
-              </span>
-              <span>{proofText}</span>
             </div>
           </div>
 

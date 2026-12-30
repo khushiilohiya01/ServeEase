@@ -36,7 +36,7 @@ export function ExploreServices() {
               Whatever's broken, we have someone for it.
             </h2>
             <p className="text-base text-[#647269] leading-relaxed">
-              Popular services booked by homes near you, with clear prices before you book.
+              Repairs, cleaning and installations, with clear prices before you book.
             </p>
           </div>
 
@@ -56,7 +56,7 @@ export function ExploreServices() {
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#173D32]" />
               <h3 className="text-sm font-semibold text-[#191E1B]">
-                Most booked
+                Featured services
               </h3>
               <span className="text-xs text-[#647269]">
                 ({displayedServices.length} {displayedServices.length === 1 ? 'service' : 'services'})

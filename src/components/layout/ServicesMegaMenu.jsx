@@ -179,12 +179,11 @@ export function ServicesMegaMenu({ isOpen, onClose }) {
 
             <div className="lg:col-span-4 bg-[#F7F7F2] rounded-2xl p-5 border border-[#DDE3DA] flex flex-col justify-between space-y-4">
               <div>
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center mb-3">
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#173D32] text-white text-[10px] font-bold uppercase tracking-wider">
                     <Star className="w-2.5 h-2.5 fill-amber-300 text-amber-300" />
                     Signature Care
                   </span>
-                  <span className="text-xs font-semibold text-[#173D32]">★ 4.9 (400+ reviews)</span>
                 </div>
 
                 <div className="relative rounded-xl overflow-hidden aspect-16/10 mb-3 bg-neutral-200">
@@ -196,8 +195,7 @@ export function ServicesMegaMenu({ isOpen, onClose }) {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
                   <div className="absolute bottom-2 left-2 text-white">
-                    <p className="text-[11px] font-medium opacity-90">Most Requested</p>
-                    <p className="text-sm font-bold">Deep Home Sanitization</p>
+                    <p className="text-sm font-bold">Full home cleaning</p>
                   </div>
                 </div>
 

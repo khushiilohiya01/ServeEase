@@ -21,7 +21,7 @@ export const SEASONS_CONFIG = [
   // diwali deep cleaning (sep-nov)
   {
     id: 'diwali_cleaning',
-    title: 'Diwali deep cleaning — slots filling fast',
+    title: 'Diwali deep cleaning',
     chipLabel: 'Diwali deep cleaning',
     months: [9, 10, 11], // Sep–Nov
     cities: null, // all cities

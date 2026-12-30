@@ -124,23 +124,6 @@ export const CITIES_CONFIG = [
   },
 ];
 
-export function getLocalityProof(locality = 'Koramangala') {
-  let hash = 0;
-  for (let i = 0; i < locality.length; i++) {
-    hash = (hash << 5) - hash + locality.charCodeAt(i);
-    hash |= 0;
-  }
-  const pros = 14 + (Math.abs(hash) % 15); // 14 to 28 pros
-  const slots = [
-    'Next slot today, 3–5 PM',
-    'Next slot today, 4–6 PM',
-    'Next slot today, 5–7 PM',
-    'Next slot in 45 mins',
-  ];
-  const slot = slots[Math.abs(hash) % slots.length];
-  return `${pros} pros active near ${locality} · ${slot}`;
-}
-
 function calculateDistanceKm(lat1, lon1, lat2, lon2) {
   const R = 6371; // Earth radius in km
   const dLat = (lat2 - lat1) * (Math.PI / 180);

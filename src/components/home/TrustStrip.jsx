@@ -4,7 +4,7 @@ const TRUST_PILLARS = [
   {
     icon: ShieldCheck,
     title: 'Verified Professionals',
-    desc: 'Background checks & trade credentials',
+    desc: "Technicians we've checked",
   },
   {
     icon: Receipt,
