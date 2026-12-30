@@ -6,11 +6,11 @@ A booking site for home services in India: AC repair, cleaning, plumbing, electr
 
 **Demo login:** `rahul.sharma@example.com` / `demopassword`
 
-There's no backend yet. All the data (services, users, bookings, addresses, payments) lives in a small mock store in `src/lib/apiClient.js` that saves to `localStorage`, so the whole flow works in the browser. Every page goes through `apiRequest()`, so a real API can be plugged in later through `VITE_API_BASE_URL`, as long as it follows the same endpoints as the mock store.
+There's no backend yet. A small mock store in `src/lib/mock/` stands in for it, so the whole flow works in the browser. Users, addresses and bookings (with their payments) are saved to `localStorage`, along with the login token, cart and chosen area. The service catalogue isn't saved there; it comes from `src/data/servicesData.js`. Every page goes through `apiRequest()`, so a real API can be plugged in later through `VITE_API_BASE_URL`, as long as it follows the same endpoints as the mock store.
 
 ## Features
 
-- Search services by name or by the problem you have ("ac not cooling", "tap leaking"), filter by category or room, sort by price, rating or duration
+- Search services by name or by the problem you have ("ac not cooling", "tap leaking"), filter by category or room, sort by price, "Most Popular" or duration
 - A 2BHK flat cutaway on the home page where you click a room to see the services for it
 - Detects your area from your location and fills in your real address when booking (reverse geocoding with OpenStreetMap)
 - Cart, with per-BHK pricing for things like cleaning and painting, and a cart bar that follows you while you browse
@@ -75,7 +75,7 @@ It's a static single-page app. `vercel.json` and `public/_redirects` send every 
 
 ## Limitations / next steps
 
-- No real backend or payments yet; everything is mock data in localStorage
+- No real backend or payments yet; accounts, addresses, bookings and payments are mock data in localStorage
 - The mock store keeps passwords in plain text. Fine for a demo, not for real users
 - Location lookups use OpenStreetMap's free Nominatim API, which is fine for a demo but would need a paid geocoder at real traffic
 - Next up: a Node/Express API, Razorpay in test mode, and an app for technicians
