@@ -121,7 +121,7 @@ export function BookingSuccessPage() {
               You're all booked!
             </h1>
             <p className="text-xs sm:text-sm text-emerald-100 max-w-md mx-auto mt-2">
-              A technician has been assigned and will arrive in the slot you picked.
+              Your booking is saved for the slot you picked.
             </p>
           </div>
 
@@ -167,7 +167,7 @@ export function BookingSuccessPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Clock className="w-4 h-4 text-neutral-400" />
-                    <span>2-Hour Guaranteed Arrival</span>
+                    <span>2-hour arrival window</span>
                   </div>
                 </div>
 
@@ -190,7 +190,7 @@ export function BookingSuccessPage() {
                 What happens next?
               </div>
               <p className="text-neutral-600 leading-relaxed">
-                We've sent you a confirmation. Your technician will text you about 30 minutes before arriving, and you can reschedule or cancel any time from your dashboard.
+                This is a demo booking, so no technician will come. You can reschedule or cancel it from My Bookings.
               </p>
             </div>
 

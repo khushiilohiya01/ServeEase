@@ -185,7 +185,7 @@ export function Footer() {
                   onClick={() =>
                     openLegalModal(
                       '30-Day Workmanship Guarantee',
-                      'If something we fixed goes wrong within 30 days, tell us from your dashboard and we will send someone back to sort it out, free of charge.'
+                      'If something we fixed goes wrong within 30 days, we will send someone back to sort it out, free of charge.'
                     )
                   }
                   className="hover:text-white transition-colors block py-0.5 text-left cursor-pointer"

@@ -167,7 +167,7 @@ export function AuthModal() {
           </h2>
           <p className="text-xs sm:text-[13px] text-neutral-500 mt-1.5 leading-relaxed">
             {mode === 'signin'
-              ? 'Track pro arrivals, review warranties, and reorder verified services.'
+              ? 'Check, reschedule or cancel your bookings.'
               : 'Make an account to book and keep track of your home services.'}
           </p>
         </div>

@@ -10,7 +10,7 @@ const PROPOSITIONS = [
   {
     icon: CalendarCheck,
     title: 'Simple scheduling',
-    desc: 'Pick a two-hour slot that suits you. We message you when the technician is on the way, so you are not stuck waiting at home.',
+    desc: 'Pick a two-hour slot that suits you, and move it later if your plans change.',
   },
   {
     icon: Receipt,

@@ -66,7 +66,7 @@ export function LoginPage() {
             Sign in to your account
           </h1>
           <p className="text-xs sm:text-[13px] text-neutral-500 mt-1.5 leading-relaxed">
-            See your bookings, track your technician and book again in a tap.
+            Check, reschedule or cancel your bookings.
           </p>
         </div>
 

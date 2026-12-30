@@ -84,7 +84,7 @@ export function DashboardPage() {
           </h1>
           <p className="text-xs sm:text-sm text-neutral-500 mt-1">
             {hasBookings
-              ? 'Here is your live overview of active appointments and service history.'
+              ? 'Your upcoming bookings and service history.'
               : 'Book your first verified doorstep service in minutes.'}
           </p>
         </div>
