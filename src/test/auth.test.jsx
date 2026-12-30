@@ -130,3 +130,40 @@ describe('redirect after login', () => {
     expect(await screen.findByText('Dashboard page')).toBeInTheDocument();
   });
 });
+
+describe('checking the session when the app opens', () => {
+  const respond = (status, body) => new Response(JSON.stringify(body), { status });
+
+  beforeEach(async () => {
+    vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.test');
+    vi.stubEnv('VITE_ENABLE_MOCK_FALLBACK', 'false');
+    vi.stubGlobal('fetch', vi.fn());
+    localStorage.setItem('serveease_token', 'saved-token');
+    await restartApp();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['the server fails', () => fetch.mockResolvedValueOnce(respond(500, { message: 'Server error' }))],
+    ['the network is down', () => fetch.mockRejectedValueOnce(new TypeError('Failed to fetch'))],
+  ])('keeps the login and offers a retry when %s', async (_name, failOnce) => {
+    failOnce();
+    fetch.mockResolvedValue(respond(200, { data: { id: 1, full_name: 'Rahul Sharma' } }));
+    await openApp('/bookings');
+
+    fireEvent.click(await screen.findByRole('button', { name: /try again/i }));
+    expect(await screen.findByText('Bookings page')).toBeInTheDocument();
+    expect(localStorage.getItem('serveease_token')).toBe('saved-token');
+  });
+
+  it('logs out when the server says the login is no longer valid', async () => {
+    fetch.mockResolvedValue(respond(401, { message: 'Token expired' }));
+    await openApp('/bookings');
+    expect(await screen.findByLabelText(/^email address/i)).toBeInTheDocument();
+    expect(localStorage.getItem('serveease_token')).toBeNull();
+  });
+});

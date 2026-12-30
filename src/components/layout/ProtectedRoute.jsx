@@ -1,9 +1,10 @@
 import { Navigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { ErrorState } from '../ui/ErrorState';
 import { Skeleton } from '../ui/Skeleton';
 
 export function ProtectedRoute({ children }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, sessionCheckFailed, refreshSession } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -16,6 +17,18 @@ export function ProtectedRoute({ children }) {
           <Skeleton className="h-40 rounded-2xl" />
           <Skeleton className="h-40 rounded-2xl" />
         </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated && sessionCheckFailed) {
+    return (
+      <div className="container-custom py-16">
+        <ErrorState
+          title="We couldn't check your login"
+          description="You haven't been signed out. Check your connection and try again."
+          onRetry={refreshSession}
+        />
       </div>
     );
   }

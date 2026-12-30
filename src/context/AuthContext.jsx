@@ -8,8 +8,11 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(getAuthToken());
   const [isLoading, setIsLoading] = useState(true);
+  // true when we have a token but could not reach the server to check it
+  const [sessionCheckFailed, setSessionCheckFailed] = useState(false);
 
   const checkSession = useCallback(async () => {
+    setSessionCheckFailed(false);
     const existingToken = getAuthToken();
     if (!existingToken) {
       setUser(null);
@@ -17,14 +20,20 @@ export function AuthProvider({ children }) {
       return;
     }
 
+    setIsLoading(true);
     try {
       const { data } = await apiRequest('/auth/me');
       setUser(data);
     } catch (err) {
-      console.warn('Session expired or invalid:', err.message);
-      setAuthToken(null);
-      setToken(null);
-      setUser(null);
+      // only a 401 means the login is no longer valid
+      if (err.status === 401) {
+        setAuthToken(null);
+        setToken(null);
+        setUser(null);
+      } else {
+        console.warn('Could not check the session:', err.message);
+        setSessionCheckFailed(true);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -53,6 +62,7 @@ export function AuthProvider({ children }) {
     setAuthToken(data.token);
     setToken(data.token);
     setUser(data.user);
+    setSessionCheckFailed(false);
     return data.user;
   };
 
@@ -160,6 +170,7 @@ export function AuthProvider({ children }) {
     token,
     isAuthenticated: Boolean(user),
     isLoading,
+    sessionCheckFailed,
     login,
     register,
     logout,
