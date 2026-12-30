@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -7,7 +7,7 @@ import {
   ArrowRight,
   Plus,
 } from 'lucide-react';
-import { apiRequest } from '../../lib/apiClient';
+import { useApiData } from '../../lib/useApiData';
 import { formatCurrency, formatDateTime, getStatusBadgeVariant } from '../../lib/formatters';
 import { getAmountLabel } from '../../lib/payments';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -15,30 +15,16 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Card, CardContent } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ServiceSpotIllustration } from '../../components/illustrations/ServiceSpotIllustration';
 import { interactionSpring, listItem } from '../../lib/motion';
 
 export function BookingsListPage() {
-  const [bookings, setBookings] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState('all');
-  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    async function fetchBookings() {
-      setIsLoading(true);
-      try {
-        const query = selectedFilter !== 'all' ? `?status=${selectedFilter}` : '';
-        const res = await apiRequest(`/bookings${query}`);
-        setBookings(res?.data || []);
-      } catch (err) {
-        console.error('Failed to load bookings:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    fetchBookings();
-  }, [selectedFilter]);
+  const query = selectedFilter !== 'all' ? `?status=${selectedFilter}` : '';
+  const { data: bookings, error, isLoading, retry } = useApiData(`/bookings${query}`, []);
 
   const filterTabs = [
     { id: 'all', label: 'All Bookings' },
@@ -97,6 +83,12 @@ export function BookingsListPage() {
           <Skeleton className="h-32 rounded-2xl" />
           <Skeleton className="h-32 rounded-2xl" />
         </div>
+      ) : error ? (
+        <ErrorState
+          title="We couldn't load your bookings"
+          description="Check your connection and try again."
+          onRetry={retry}
+        />
       ) : bookings.length === 0 ? (
         <div className="min-h-[380px] flex items-center justify-center">
           <EmptyState
