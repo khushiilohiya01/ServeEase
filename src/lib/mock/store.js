@@ -233,23 +233,32 @@ export class MockStore {
     if (!address) throw new ApiError('Please choose a service address', 400);
 
     // price comes from the catalogue, never from what the client sends
-    const lines = cart_items?.length ? cart_items : [{ serviceId, bhk, quantity }];
-    const itemsSubtotal = lines.reduce(
-      (sum, item) => sum + getServiceNumericPrice(this.getService(item.serviceId), item.bhk, item.quantity),
-      0
-    );
+    const lines = (cart_items?.length ? cart_items : [{ serviceId, bhk, quantity }]).map((item) => {
+      const itemService = this.getService(item.serviceId);
+      const itemBhk = normalizeBhk(itemService.pricing, item.bhk);
+      const itemQuantity = normalizeQuantity(itemService.pricing, item.quantity);
+      return {
+        serviceId: itemService.id,
+        name: itemService.name,
+        pricing: itemService.pricing,
+        bhk: itemBhk,
+        quantity: itemQuantity,
+        price: getServiceNumericPrice(itemService, itemBhk, itemQuantity),
+      };
+    });
+    const itemsSubtotal = lines.reduce((sum, item) => sum + item.price, 0);
     const { subtotal, tax, platformFee, total } = priceBreakdown(itemsSubtotal);
 
     const booking = {
       id: Date.now(),
       user_id: user.id,
       service_id: service.id,
-      service: cart_items?.length > 1
-        ? { ...service, name: `${cart_items[0].name} (+${cart_items.length - 1} more)`, cart_items }
+      service: lines.length > 1
+        ? { ...service, name: `${lines[0].name} (+${lines.length - 1} more)`, cart_items: lines }
         : service,
       // for a cart, these describe its first service
-      bhk: normalizeBhk(service.pricing, lines[0].bhk),
-      quantity: normalizeQuantity(service.pricing, lines[0].quantity),
+      bhk: lines[0].bhk,
+      quantity: lines[0].quantity,
       address_id: address.id,
       address_snapshot: { ...address },
       scheduled_at: scheduled_at || now(),

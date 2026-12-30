@@ -12,6 +12,7 @@ import {
 import { apiRequest } from '../../lib/apiClient';
 import { formatCurrency, formatDateTime, getStatusBadgeVariant } from '../../lib/formatters';
 import { getAmountLabel } from '../../lib/payments';
+import { formatBookingSelection } from '../../data/servicesData';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
@@ -117,6 +118,7 @@ export function BookingDetailPage() {
   }
 
   const badge = getStatusBadgeVariant(booking.status);
+  const selection = formatBookingSelection(booking);
   const payment = booking.payment;
   const wasPaid = payment?.status === 'succeeded' || payment?.status === 'refunded';
   const notPaidText = payment?.status === 'cancelled' ? 'Not charged' : 'Not paid yet';
@@ -195,6 +197,7 @@ export function BookingDetailPage() {
                 <div>
                   <h3 className="text-base font-bold text-neutral-900">{booking.service?.name}</h3>
                   <p className="text-xs text-[#66716A] mt-1">{booking.service?.description}</p>
+                  {selection && <p className="text-xs font-semibold text-neutral-800 mt-1">{selection}</p>}
                 </div>
               </div>
 

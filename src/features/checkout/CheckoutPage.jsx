@@ -12,7 +12,7 @@ import {
 import { apiRequest } from '../../lib/apiClient';
 import { formatCurrency, formatDuration } from '../../lib/formatters';
 import { getPaymentBlock } from '../../lib/payments';
-import { getBookingPath } from '../../data/servicesData';
+import { formatBookingSelection, getBookingPath } from '../../data/servicesData';
 import { Button } from '../../components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -127,6 +127,7 @@ export function CheckoutPage() {
     );
   }
 
+  const selection = formatBookingSelection(booking);
   const paymentBlock = getPaymentBlock(booking);
   if (paymentBlock) {
     return (
@@ -295,6 +296,7 @@ export function CheckoutPage() {
                     <p className="text-[#66716A] mt-0.5">
                       Est. {formatDuration(booking.service?.durationMins)}
                     </p>
+                    {selection && <p className="text-[#66716A] mt-0.5">{selection}</p>}
                   </div>
                 </div>
 

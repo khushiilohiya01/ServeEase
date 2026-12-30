@@ -2,7 +2,7 @@ import { ShieldCheck } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import { formatCurrency, formatDuration } from '../../lib/formatters';
 import { priceBreakdown } from '../../lib/pricing';
-import { getServiceNumericPrice } from '../../data/servicesData';
+import { formatSelection, getServiceNumericPrice } from '../../data/servicesData';
 import { ServiceSpotIllustration } from '../illustrations/ServiceSpotIllustration';
 
 export function PriceSummary({
@@ -17,9 +17,7 @@ export function PriceSummary({
   if (!service) return null;
 
   const basePrice = getServiceNumericPrice(service, bhk, quantity);
-  const { kind, unitLabel } = service.pricing;
-  const units = kind === 'per_unit' && `${quantity} ${unitLabel}${quantity > 1 && unitLabel !== 'sq ft' ? 's' : ''}`;
-  const selection = bhk || units;
+  const selection = formatSelection(service.pricing, bhk, quantity);
   const { tax: taxes, platformFee: fee, total: beforeDiscount } = priceBreakdown(basePrice);
   const total = Math.max(0, beforeDiscount - couponDiscount);
 

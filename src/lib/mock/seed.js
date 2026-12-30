@@ -62,6 +62,8 @@ export const SEED_BOOKINGS = [
     user_id: 1,
     service_id: 'full-home-cleaning',
     service: findService('full-home-cleaning'),
+    bhk: '2BHK',
+    quantity: 1,
     address_id: 1,
     address_snapshot: SEED_ADDRESSES[0],
     scheduled_at: '2026-10-24T10:00:00Z',

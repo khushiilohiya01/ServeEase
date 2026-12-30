@@ -785,6 +785,23 @@ export function normalizeQuantity(pricing, quantity) {
   return Math.max(count, min);
 }
 
+// The chosen size or quantity as text, e.g. '3BHK' or '5 seats'. Empty when there is nothing to choose.
+export function formatSelection(pricing, bhk, quantity) {
+  if (pricing?.kind === 'per_bhk' && bhk) return normalizeBhk(pricing, bhk);
+  if (pricing?.kind !== 'per_unit' || !quantity) return '';
+  return `${quantity} ${pricing.unitLabel}${quantity > 1 && pricing.unitLabel !== 'sq ft' ? 's' : ''}`;
+}
+
+// The same for a booking. Bookings with several services name each one.
+export function formatBookingSelection({ service, bhk, quantity }) {
+  if (!service?.cart_items) return formatSelection(service?.pricing, bhk, quantity);
+  return service.cart_items
+    .map((item) => [item.name, formatSelection(item.pricing, item.bhk, item.quantity)])
+    .filter(([, selection]) => selection)
+    .map(([name, selection]) => `${name}: ${selection}`)
+    .join(', ');
+}
+
 // Link to the booking page. The choice lives in the URL so it survives a refresh or login.
 export function getBookingPath(service, size, quantity) {
   const params = new URLSearchParams();

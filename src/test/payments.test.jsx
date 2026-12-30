@@ -264,3 +264,26 @@ describe('pay now link', () => {
     expect(screen.queryByRole('link', { name: 'Pay now' })).not.toBeInTheDocument();
   });
 });
+
+describe('booked size and quantity', () => {
+  it.each([
+    [{ service_id: 'full-home-cleaning', bhk: '3BHK' }, '3BHK'],
+    [{ service_id: 'sofa-cleaning', quantity: 5 }, '5 seats'],
+    [{ service_id: 'carpet-cleaning', quantity: 40 }, '40 sq ft'],
+    [{
+      cart_items: [
+        { serviceId: 'full-home-cleaning', name: 'Full home cleaning', bhk: 3, quantity: 1 },
+        { serviceId: 'tap-leaking', name: 'Tap leaking', bhk: null, quantity: 1 },
+        { serviceId: 'sofa-cleaning', name: 'Sofa cleaning', bhk: null, quantity: 4 },
+      ],
+      service_id: 'full-home-cleaning',
+    }, 'Full home cleaning: 3BHK, Sofa cleaning: 4 seats'],
+  ])('are shown on the checkout and details pages: %o', async (fields, expected) => {
+    const { id } = await book(fields);
+    await openPage(`/checkout/${id}`);
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+    cleanup();
+    await openPage(`/bookings/${id}`);
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+  });
+});
