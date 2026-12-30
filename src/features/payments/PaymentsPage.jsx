@@ -1,35 +1,19 @@
-import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Receipt,
 } from 'lucide-react';
-import { apiRequest } from '../../lib/apiClient';
+import { useApiData } from '../../lib/useApiData';
 import { formatCurrency, formatDateTime } from '../../lib/formatters';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { Button } from '../../components/ui/Button';
 
 export function PaymentsPage() {
-  const [payments, setPayments] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    async function loadPayments() {
-      setIsLoading(true);
-      try {
-        const res = await apiRequest('/payments');
-        setPayments(res?.data || []);
-      } catch (err) {
-        console.error('Failed to load payment transactions:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadPayments();
-  }, []);
+  const { data: payments, error, isLoading, retry } = useApiData('/payments', []);
 
   const paidPayments = payments.filter((p) => p.status === 'succeeded');
   const totalPaid = paidPayments.reduce((acc, p) => acc + (p.amount || 0), 0);
@@ -63,6 +47,12 @@ export function PaymentsPage() {
           <Skeleton className="h-20 rounded-xl" />
           <Skeleton className="h-20 rounded-xl" />
         </div>
+      ) : error ? (
+        <ErrorState
+          title="We couldn't load your payments"
+          description="Check your connection and try again."
+          onRetry={retry}
+        />
       ) : payments.length === 0 ? (
         <div className="min-h-[380px] flex items-center justify-center">
           <EmptyState

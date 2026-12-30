@@ -18,12 +18,16 @@ async function openPage(path) {
   const { AuthProvider } = await import('../context/AuthContext');
   const { CartProvider } = await import('../context/CartContext');
   const { BookingsListPage } = await import('../features/bookings/BookingsListPage');
+  const { DashboardPage } = await import('../features/dashboard/DashboardPage');
+  const { PaymentsPage } = await import('../features/payments/PaymentsPage');
   render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
         <CartProvider>
           <Routes>
             <Route path="/bookings" element={<BookingsListPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/payments" element={<PaymentsPage />} />
           </Routes>
         </CartProvider>
       </AuthProvider>
@@ -84,5 +88,30 @@ describe('a bookings list with nothing in it', () => {
     await openPage('/bookings');
     expect(await screen.findByText("You haven't booked anything yet")).toBeInTheDocument();
     expect(screen.queryByText('Show all bookings')).not.toBeInTheDocument();
+  });
+});
+
+describe('dashboard', () => {
+  it.each(['listBookings', 'listPayments'])('shows an error instead of zeros when %s fails', async (method) => {
+    failOnce(method);
+    await openPage('/dashboard');
+    expect(await screen.findByText("We couldn't load your dashboard")).toBeInTheDocument();
+    expect(screen.queryByText('Total Spent')).not.toBeInTheDocument();
+    expect(screen.queryByText('No service appointments scheduled yet.')).not.toBeInTheDocument();
+
+    await click('Try Again');
+    expect((await screen.findByText('Across 2 orders')).parentElement).toHaveTextContent('₹4,432');
+  });
+});
+
+describe('payments', () => {
+  it('shows an error instead of an empty history, and loads again on retry', async () => {
+    failOnce('listPayments');
+    await openPage('/payments');
+    expect(await screen.findByText("We couldn't load your payments")).toBeInTheDocument();
+    expect(screen.queryByText('No payment records found')).not.toBeInTheDocument();
+
+    await click('Try Again');
+    expect(await screen.findByText('Across 2 transactions')).toBeInTheDocument();
   });
 });

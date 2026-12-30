@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Calendar,
@@ -11,11 +11,12 @@ import {
   User,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { apiRequest } from '../../lib/apiClient';
+import { useApiData } from '../../lib/useApiData';
 import { formatCurrency, formatDateTime } from '../../lib/formatters';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Card, CardHeader, CardContent } from '../../components/ui/Card';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ServiceSpotIllustration } from '../../components/illustrations/ServiceSpotIllustration';
 
@@ -28,32 +29,13 @@ function getUpcomingBookings(bookings, now) {
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const [bookings, setBookings] = useState([]);
-  const [payments, setPayments] = useState([]);
-  const [loadedAt, setLoadedAt] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const bookingsLoad = useApiData('/bookings', []);
+  const paymentsLoad = useApiData('/payments', []);
+  const [openedAt] = useState(() => new Date());
 
-  useEffect(() => {
-    async function loadDashboard() {
-      setIsLoading(true);
-      try {
-        const [bookingsRes, paymentsRes] = await Promise.all([
-          apiRequest('/bookings'),
-          apiRequest('/payments'),
-        ]);
-        setBookings(bookingsRes?.data || []);
-        setPayments(paymentsRes?.data || []);
-        setLoadedAt(new Date());
-      } catch (err) {
-        console.error('Error fetching dashboard summary:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadDashboard();
-  }, []);
-
-  const upcomingBookings = getUpcomingBookings(bookings, loadedAt);
+  const bookings = bookingsLoad.data;
+  const payments = paymentsLoad.data;
+  const upcomingBookings = getUpcomingBookings(bookings, openedAt);
   const upcomingBooking = upcomingBookings[0];
   const completedCount = bookings.filter((b) => b.status === 'completed').length;
   const paidPayments = payments.filter((p) => p.status === 'succeeded');
@@ -61,7 +43,7 @@ export function DashboardPage() {
   const firstName = user?.full_name ? user.full_name.split(' ')[0] : 'there';
   const hasBookings = bookings.length > 0;
 
-  if (isLoading) {
+  if (bookingsLoad.isLoading || paymentsLoad.isLoading) {
     return (
       <div className="container-custom py-10 space-y-6 min-h-[480px]">
         <Skeleton className="h-8 w-64" />
@@ -71,6 +53,21 @@ export function DashboardPage() {
           <Skeleton className="h-28 rounded-2xl" />
         </div>
         <Skeleton className="h-64 rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (bookingsLoad.error || paymentsLoad.error) {
+    return (
+      <div className="container-custom py-16">
+        <ErrorState
+          title="We couldn't load your dashboard"
+          description="Check your connection and try again."
+          onRetry={() => {
+            bookingsLoad.retry();
+            paymentsLoad.retry();
+          }}
+        />
       </div>
     );
   }
