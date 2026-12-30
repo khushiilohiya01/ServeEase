@@ -180,6 +180,12 @@ export function CartCheckoutPage() {
                     required
                   />
                   <Input
+                    label="State"
+                    value={newAddress.state}
+                    onChange={(e) => setNewAddress({ ...newAddress, state: e.target.value })}
+                    required
+                  />
+                  <Input
                     label="Pincode"
                     value={newAddress.postal_code}
                     onChange={(e) => setNewAddress({ ...newAddress, postal_code: e.target.value })}
