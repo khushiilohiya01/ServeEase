@@ -123,6 +123,19 @@ export class MockStore {
     return toPublicUser(this.requireUser());
   }
 
+  // name and phone are the only fields a customer can change
+  updateProfile({ full_name, phone }) {
+    const user = this.requireUser();
+    if (full_name !== undefined) {
+      const name = String(full_name ?? '').trim();
+      if (!name) throw new ApiError('Please enter your full name', 400);
+      user.full_name = name;
+    }
+    if (phone !== undefined) user.phone = String(phone ?? '').trim();
+    save(KEYS.users, this.users);
+    return toPublicUser(user);
+  }
+
   login({ email, password }) {
     if (!email || !password) throw new ApiError('Email and password are required', 400);
     const user = this.users.find((u) => u.email === String(email).toLowerCase().trim());

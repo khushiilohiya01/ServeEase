@@ -6,6 +6,7 @@ const store = new MockStore();
 // [method, path pattern, handler]; every response is shaped { data }
 const ROUTES = [
   ['GET', /^\/auth\/me$/, () => store.currentUser()],
+  ['PATCH', /^\/auth\/me$/, ({ body }) => store.updateProfile(body)],
   ['POST', /^\/auth\/login$/, ({ body }) => store.login(body)],
   ['POST', /^\/auth\/register$/, ({ body }) => store.register(body)],
   ['POST', /^\/auth\/logout$/, () => store.logout()],

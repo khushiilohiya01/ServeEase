@@ -6,6 +6,8 @@ const RAHUL = { email: 'rahul.sharma@example.com', password: 'demopassword' };
 
 let apiRequest;
 
+const send = (method, path, body) => apiRequest(path, { method, body: JSON.stringify(body) });
+
 async function restartApp() {
   vi.resetModules();
   ({ apiRequest } = await import('../lib/apiClient'));
@@ -223,5 +225,44 @@ describe.each(LOGIN_FORMS)('%s with wrong details', (_name, openForm) => {
     fillLogin(details);
     submit();
     expect((await screen.findByRole('alert')).textContent).toBe('Incorrect email or password');
+  });
+});
+
+describe('profile', () => {
+  beforeEach(() => send('POST', '/auth/login', RAHUL));
+
+  it('keeps the new name and phone after a refresh', async () => {
+    await openApp('/profile');
+    fireEvent.change(await screen.findByLabelText(/full name/i), { target: { value: 'Rahul Verma' } });
+    type(/phone number/i, '+91 90000 00000');
+    fireEvent.click(screen.getByRole('button', { name: /save profile/i }));
+    await vi.waitFor(async () => {
+      expect((await apiRequest('/auth/me')).data.full_name).toBe('Rahul Verma');
+    });
+
+    cleanup();
+    await restartApp();
+    await openApp('/profile');
+    expect(await screen.findByLabelText(/full name/i)).toHaveValue('Rahul Verma');
+    expect(screen.getByLabelText(/phone number/i)).toHaveValue('+91 90000 00000');
+  });
+
+  it('changes only the name and phone', async () => {
+    const { data: before } = await apiRequest('/auth/me');
+    const { data } = await send('PATCH', '/auth/me', {
+      full_name: 'Rahul Verma', phone: '', id: 99, email: 'new@example.com', status: 'admin', password: 'changed-password',
+    });
+    expect(data).toEqual({ ...before, full_name: 'Rahul Verma', phone: '' });
+    // the old email and password still work
+    await expect(send('POST', '/auth/login', RAHUL)).resolves.toBeTruthy();
+  });
+
+  it('refuses an empty name', async () => {
+    await expect(send('PATCH', '/auth/me', { full_name: '  ' })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('needs a login', async () => {
+    await send('POST', '/auth/logout');
+    await expect(send('PATCH', '/auth/me', { full_name: 'Someone' })).rejects.toMatchObject({ status: 401 });
   });
 });

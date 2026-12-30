@@ -87,8 +87,12 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const updateProfile = (updatedFields) => {
-    setUser((prev) => (prev ? { ...prev, ...updatedFields } : null));
+  const updateProfile = async ({ full_name, phone }) => {
+    const { data } = await apiRequest('/auth/me', {
+      method: 'PATCH',
+      body: JSON.stringify({ full_name, phone }),
+    });
+    setUser(data);
   };
 
   const [authModalState, setAuthModalState] = useState({ isOpen: false, mode: 'signin' });

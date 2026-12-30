@@ -65,13 +65,13 @@ export function ProfilePage() {
     e.preventDefault();
     setIsSavingProfile(true);
     try {
-      updateProfile({
+      await updateProfile({
         full_name: profileData.full_name,
         phone: profileData.phone,
       });
       toast.success('Profile updated successfully!');
-    } catch {
-      toast.error('Failed to update profile');
+    } catch (err) {
+      toast.error(err.message || 'Failed to update profile');
     } finally {
       setIsSavingProfile(false);
     }
