@@ -1,0 +1,132 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+
+const RAHUL = { email: 'rahul.sharma@example.com', password: 'demopassword' };
+
+let apiRequest;
+
+async function restartApp() {
+  vi.resetModules();
+  ({ apiRequest } = await import('../lib/apiClient'));
+}
+
+beforeEach(async () => {
+  localStorage.clear();
+  await restartApp();
+});
+
+afterEach(cleanup);
+
+async function openApp(path) {
+  const { AuthProvider, useAuth } = await import('../context/AuthContext');
+  const { AuthModal } = await import('../components/auth/AuthModal');
+  const { ProtectedRoute } = await import('../components/layout/ProtectedRoute');
+  const { LoginPage } = await import('../features/auth/LoginPage');
+  const { SignupPage } = await import('../features/auth/SignupPage');
+  const { ProfilePage } = await import('../features/profile/ProfilePage');
+
+  function Home() {
+    const { openAuthModal } = useAuth();
+    return (
+      <>
+        <button onClick={() => openAuthModal('signin')}>Open sign in</button>
+        <button onClick={() => openAuthModal('create')}>Open create account</button>
+      </>
+    );
+  }
+
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider>
+        <AuthModal />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<p>Dashboard page</p>} />
+            <Route path="/bookings" element={<p>Bookings page</p>} />
+            <Route path="/profile" element={<ProfilePage />} />
+          </Route>
+        </Routes>
+      </AuthProvider>
+    </MemoryRouter>
+  );
+}
+
+const openLoginPage = () => openApp('/login');
+const openSignupPage = () => openApp('/signup');
+const openModal = async (button) => {
+  await openApp('/');
+  fireEvent.click(screen.getByRole('button', { name: button }));
+};
+const openLoginModal = () => openModal('Open sign in');
+const openSignupModal = () => openModal('Open create account');
+
+const LOGIN_FORMS = [['login page', openLoginPage], ['login pop-up', openLoginModal]];
+const SIGNUP_FORMS = [['signup page', openSignupPage], ['signup pop-up', openSignupModal]];
+
+const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const submit = () => fireEvent.submit(screen.getByLabelText(/^email address/i).closest('form'));
+
+const fillLogin = ({ email, password }) => {
+  type(/^email address/i, email);
+  type(/^password/i, password);
+};
+const fillSignup = (fields = {}) => {
+  const values = { name: 'Asha Rao', email: 'asha@example.com', password: 'longenough', ...fields };
+  type(/full name/i, values.name);
+  type(/^email address/i, values.email);
+  type(/^password/i, values.password);
+  type(/confirm password/i, values.confirm ?? values.password);
+  fireEvent.click(screen.getByLabelText(/i agree/i));
+};
+
+describe.each(LOGIN_FORMS)('%s', (_name, openForm) => {
+  it('has no mobile number option', async () => {
+    await openForm();
+    expect(screen.queryByText(/mobile/i)).not.toBeInTheDocument();
+  });
+
+  it('still logs in with a demo account', async () => {
+    await openForm();
+    fillLogin({ email: 'alex.rivera@example.com', password: 'demo1234' });
+    submit();
+    expect(await screen.findByText('Dashboard page')).toBeInTheDocument();
+  });
+});
+
+describe.each(SIGNUP_FORMS)('%s', (_name, openForm) => {
+  it('has no mobile number option', async () => {
+    await openForm();
+    expect(screen.queryByText(/mobile/i)).not.toBeInTheDocument();
+  });
+
+  it.each([['+91 98765 00000'], ['']])('creates an account with the optional phone "%s"', async (phone) => {
+    await openForm();
+    fillSignup();
+    type(/phone number \(optional\)/i, phone);
+    submit();
+    expect(await screen.findByText('Dashboard page')).toBeInTheDocument();
+    const { data } = await apiRequest('/auth/me');
+    expect(data).toMatchObject({ full_name: 'Asha Rao', email: 'asha@example.com', phone });
+  });
+});
+
+describe('redirect after login', () => {
+  it('goes back to the page that asked for a login', async () => {
+    await openApp('/bookings');
+    await screen.findByLabelText(/^email address/i);
+    fillLogin(RAHUL);
+    submit();
+    expect(await screen.findByText('Bookings page')).toBeInTheDocument();
+  });
+
+  it('never leaves the site', async () => {
+    await openApp('/login?redirect=//evil.example');
+    fillLogin(RAHUL);
+    submit();
+    expect(await screen.findByText('Dashboard page')).toBeInTheDocument();
+  });
+});

@@ -20,11 +20,11 @@ export function AuthModal() {
   const mode = authModalState?.mode || 'signin';
 
   const [fullName, setFullName] = useState('');
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [agreeTerms, setAgreeTerms] = useState(false);
-  const [useMobile, setUseMobile] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,16 +59,14 @@ export function AuthModal() {
   const handleAutofill = () => {
     setErrorMsg('');
     if (mode === 'signin') {
-      setIdentifier('rahul.sharma@example.com');
+      setEmail('rahul.sharma@example.com');
       setPassword('demopassword');
-      setUseMobile(false);
     } else {
       setFullName('Rahul Sharma');
-      setIdentifier('rahul.sharma@example.com');
+      setEmail('rahul.sharma@example.com');
       setPassword('demopassword');
       setConfirmPassword('demopassword');
       setAgreeTerms(true);
-      setUseMobile(false);
     }
     toast.success('Sample credentials loaded');
   };
@@ -92,8 +90,8 @@ export function AuthModal() {
       }
     }
 
-    if (!identifier.trim()) {
-      setErrorMsg(useMobile ? 'Please enter your mobile number' : 'Please enter your email address');
+    if (!email.includes('@')) {
+      setErrorMsg('Please enter your email address');
       return;
     }
 
@@ -107,7 +105,7 @@ export function AuthModal() {
       const storedReturn = localStorage.getItem('serveease_auth_return_to');
       const returnPath = storedReturn ? safeRedirect(storedReturn) : null;
       if (mode === 'signin') {
-        const cleanEmail = identifier.trim().toLowerCase();
+        const cleanEmail = email.trim().toLowerCase();
         await login({ email: cleanEmail, password });
         toast.success('Signed in successfully!');
         closeAuthModal();
@@ -118,15 +116,12 @@ export function AuthModal() {
           navigate('/dashboard');
         }
       } else {
-        const cleanEmail = identifier.includes('@')
-          ? identifier.trim().toLowerCase()
-          : `${identifier.trim()}@serveease.demo`;
-        const phone = useMobile ? identifier.trim() : '';
+        const cleanEmail = email.trim().toLowerCase();
         await registerUser({
           full_name: fullName.trim(),
           email: cleanEmail,
           password,
-          phone,
+          phone: phone.trim(),
         });
         await login({ email: cleanEmail, password });
         toast.success(`Account created! Welcome, ${fullName.trim().split(' ')[0]}!`);
@@ -258,39 +253,51 @@ export function AuthModal() {
           )}
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="auth-identifier"
-                className="block text-xs font-semibold text-neutral-800"
-              >
-                {useMobile ? 'Mobile number' : 'Email address'}
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setUseMobile(!useMobile);
-                  setIdentifier('');
-                }}
-                className="text-xs text-[#173D32] hover:underline font-semibold cursor-pointer"
-              >
-                {useMobile ? 'Use email address instead' : 'Use mobile number instead'}
-              </button>
-            </div>
+            <label
+              htmlFor="auth-email"
+              className="block text-xs font-semibold text-neutral-800 mb-1.5"
+            >
+              Email address
+            </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
-                {useMobile ? <Phone className="w-4 h-4" /> : <Mail className="w-4 h-4" />}
+                <Mail className="w-4 h-4" />
               </div>
               <input
-                id="auth-identifier"
-                type={useMobile ? 'tel' : 'email'}
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder={useMobile ? '+91 98765 43210' : 'name@example.com'}
+                id="auth-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
                 className="w-full rounded-xl border border-[#DDE3DA] bg-white pl-10 pr-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-[#173D32] focus:ring-2 focus:ring-[#173D32]/15 transition-all"
                 required
               />
             </div>
           </div>
+
+          {mode === 'create' && (
+            <div>
+              <label
+                htmlFor="auth-phone"
+                className="block text-xs font-semibold text-neutral-800 mb-1.5"
+              >
+                Phone number (optional)
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
+                  <Phone className="w-4 h-4" />
+                </div>
+                <input
+                  id="auth-phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className="w-full rounded-xl border border-[#DDE3DA] bg-white pl-10 pr-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-[#173D32] focus:ring-2 focus:ring-[#173D32]/15 transition-all"
+                />
+              </div>
+            </div>
+          )}
 
           <div>
             <div className="flex items-center justify-between mb-1.5">

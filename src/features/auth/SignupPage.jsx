@@ -12,22 +12,21 @@ export function SignupPage() {
   const redirectUrl = safeRedirect(searchParams.get('redirect') || localStorage.getItem('serveease_auth_return_to'));
 
   const [fullName, setFullName] = useState('');
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [agreeTerms, setAgreeTerms] = useState(false);
-  const [useMobile, setUseMobile] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleAutofill = () => {
     setFullName('Rahul Sharma');
-    setIdentifier('rahul.sharma@example.com');
+    setEmail('rahul.sharma@example.com');
     setPassword('demopassword');
     setConfirmPassword('demopassword');
     setAgreeTerms(true);
-    setUseMobile(false);
     setServerError('');
     toast.success('Sample credentials loaded');
   };
@@ -46,8 +45,8 @@ export function SignupPage() {
       return;
     }
 
-    if (!identifier.trim()) {
-      setServerError(useMobile ? 'Please enter your mobile number' : 'Please enter your email address');
+    if (!email.includes('@')) {
+      setServerError('Please enter your email address');
       return;
     }
 
@@ -63,15 +62,12 @@ export function SignupPage() {
 
     setIsSubmitting(true);
     try {
-      const cleanEmail = identifier.includes('@')
-        ? identifier.trim().toLowerCase()
-        : `${identifier.trim()}@serveease.demo`;
-      const phone = useMobile ? identifier.trim() : '';
+      const cleanEmail = email.trim().toLowerCase();
       await registerAuth({
         full_name: fullName.trim(),
         email: cleanEmail,
         password,
-        phone,
+        phone: phone.trim(),
       });
       await login({ email: cleanEmail, password });
       toast.success(`Welcome to ServeEase, ${fullName.trim().split(' ')[0]}!`);
@@ -157,36 +153,46 @@ export function SignupPage() {
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="signup-identifier"
-                className="block text-xs font-semibold text-neutral-800"
-              >
-                {useMobile ? 'Mobile number' : 'Email address'}
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setUseMobile(!useMobile);
-                  setIdentifier('');
-                }}
-                className="text-xs text-teal-700 hover:underline font-medium cursor-pointer"
-              >
-                {useMobile ? 'Use email address instead' : 'Use mobile number instead'}
-              </button>
-            </div>
+            <label
+              htmlFor="signup-email"
+              className="block text-xs font-semibold text-neutral-800 mb-1.5"
+            >
+              Email address
+            </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
-                {useMobile ? <Phone className="w-4 h-4" /> : <Mail className="w-4 h-4" />}
+                <Mail className="w-4 h-4" />
               </div>
               <input
-                id="signup-identifier"
-                type={useMobile ? 'tel' : 'email'}
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder={useMobile ? '+91 98765 43210' : 'name@example.com'}
+                id="signup-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
                 className="w-full rounded-xl border border-neutral-200 bg-white pl-10 pr-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15 transition-all"
                 required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="signup-phone"
+              className="block text-xs font-semibold text-neutral-800 mb-1.5"
+            >
+              Phone number (optional)
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
+                <Phone className="w-4 h-4" />
+              </div>
+              <input
+                id="signup-phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 98765 43210"
+                className="w-full rounded-xl border border-neutral-200 bg-white pl-10 pr-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15 transition-all"
               />
             </div>
           </div>

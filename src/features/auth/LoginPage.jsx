@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Mail, Lock, Phone, ArrowRight, ShieldCheck, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, ArrowRight, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
 import { safeRedirect } from '../../lib/formatters';
@@ -12,18 +12,16 @@ export function LoginPage() {
   const redirectUrl = safeRedirect(searchParams.get('redirect') || localStorage.getItem('serveease_auth_return_to'));
   const initialEmail = searchParams.get('email') || '';
 
-  const [identifier, setIdentifier] = useState(initialEmail || '');
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
-  const [useMobile, setUseMobile] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleAutofill = () => {
-    setIdentifier('rahul.sharma@example.com');
+    setEmail('rahul.sharma@example.com');
     setPassword('demopassword');
-    setUseMobile(false);
     setServerError('');
     toast.success('Sample credentials loaded');
   };
@@ -32,8 +30,8 @@ export function LoginPage() {
     e.preventDefault();
     setServerError('');
 
-    if (!identifier.trim()) {
-      setServerError(useMobile ? 'Please enter your mobile number' : 'Please enter your email address');
+    if (!email.trim()) {
+      setServerError('Please enter your email address');
       return;
     }
 
@@ -44,7 +42,7 @@ export function LoginPage() {
 
     setIsSubmitting(true);
     try {
-      const cleanEmail = identifier.trim().toLowerCase();
+      const cleanEmail = email.trim().toLowerCase();
       const loggedUser = await login({ email: cleanEmail, password });
       const name = loggedUser?.full_name ? loggedUser.full_name.split(' ')[0] : 'back';
       toast.success(`Welcome back, ${name}!`);
@@ -117,34 +115,22 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="login-identifier"
-                className="block text-xs font-semibold text-neutral-800"
-              >
-                {useMobile ? 'Mobile number' : 'Email address'}
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setUseMobile(!useMobile);
-                  setIdentifier('');
-                }}
-                className="text-xs text-teal-700 hover:underline font-medium cursor-pointer"
-              >
-                {useMobile ? 'Use email address instead' : 'Use mobile number instead'}
-              </button>
-            </div>
+            <label
+              htmlFor="login-email"
+              className="block text-xs font-semibold text-neutral-800 mb-1.5"
+            >
+              Email address
+            </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-400">
-                {useMobile ? <Phone className="w-4 h-4" /> : <Mail className="w-4 h-4" />}
+                <Mail className="w-4 h-4" />
               </div>
               <input
-                id="login-identifier"
-                type={useMobile ? 'tel' : 'email'}
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder={useMobile ? '+91 98765 43210' : 'name@example.com'}
+                id="login-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
                 className="w-full rounded-xl border border-neutral-200 bg-white pl-10 pr-4 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden focus:border-teal-700 focus:ring-2 focus:ring-teal-700/15 transition-all"
                 required
               />
