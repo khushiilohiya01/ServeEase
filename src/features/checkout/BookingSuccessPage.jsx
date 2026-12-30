@@ -15,6 +15,7 @@ import { getAmountLabel } from '../../lib/payments';
 import { Button } from '../../components/ui/Button';
 import { Card, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
+import { ErrorState } from '../../components/ui/ErrorState';
 import { Skeleton } from '../../components/ui/Skeleton';
 
 const BURST_DOTS = Array.from({ length: 12 }, (_, i) => {
@@ -57,10 +58,12 @@ export function BookingSuccessPage() {
   const { bookingId } = useParams();
   const [booking, setBooking] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     async function loadSuccessDetails() {
       setIsLoading(true);
+      setBooking(null);
       try {
         const res = await apiRequest(`/bookings/${bookingId}`);
         setBooking(res?.data);
@@ -71,7 +74,7 @@ export function BookingSuccessPage() {
       }
     }
     loadSuccessDetails();
-  }, [bookingId]);
+  }, [bookingId, attempt]);
 
   if (isLoading) {
     return (
@@ -83,8 +86,25 @@ export function BookingSuccessPage() {
     );
   }
 
+  if (!booking) {
+    return (
+      <div className="container-custom py-16">
+        <ErrorState
+          title="We couldn't load this booking"
+          description={
+            <>
+              Please check <Link to="/bookings" className="font-semibold text-[#173D32] underline">My Bookings</Link>{' '}
+              before booking again.
+            </>
+          }
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
+      </div>
+    );
+  }
+
   // only a confirmed booking has something to celebrate
-  if (booking && ['pending', 'cancelled'].includes(booking.status)) {
+  if (['pending', 'cancelled'].includes(booking.status)) {
     return <Navigate to={`/bookings/${booking.id}`} replace />;
   }
 

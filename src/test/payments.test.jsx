@@ -265,6 +265,24 @@ describe('unpaid bookings', () => {
   });
 });
 
+describe('booking success page', () => {
+  it('shows an error with a retry when the booking fails to load', async () => {
+    const { id } = await book({ payment_method: 'pay_after_service' });
+    const { MockStore } = await import('../lib/mock/store');
+    vi.spyOn(MockStore.prototype, 'getBooking').mockImplementationOnce(() => {
+      throw new Error('Server is down');
+    });
+
+    await openPage(`/booking-success/${id}`);
+    expect(await screen.findByText("We couldn't load this booking")).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'My Bookings' })).toHaveAttribute('href', '/bookings');
+    expect(screen.queryByText(/you're all booked/i)).not.toBeInTheDocument();
+
+    await click('Try Again');
+    expect(await screen.findByText(/you're all booked/i)).toBeInTheDocument();
+  });
+});
+
 describe('pay now link', () => {
   it('leads from the booking details back to checkout', async () => {
     const { id } = await book();
