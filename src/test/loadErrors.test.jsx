@@ -67,3 +67,22 @@ describe('bookings list', () => {
     expect(await screen.findByText('#SE-26K701')).toBeInTheDocument();
   });
 });
+
+describe('a bookings list with nothing in it', () => {
+  it('says which filter is empty and leads back to all bookings', async () => {
+    await openPage('/bookings');
+    await click('Cancelled');
+    expect(await screen.findByText('No cancelled bookings')).toBeInTheDocument();
+    expect(screen.queryByText("You haven't booked anything yet")).not.toBeInTheDocument();
+
+    await click('Show all bookings');
+    expect(await screen.findByText('#SE-26K701')).toBeInTheDocument();
+  });
+
+  it('invites a customer with no bookings to book', async () => {
+    await send('POST', '/auth/login', { email: 'alex.rivera@example.com', password: 'demo1234' });
+    await openPage('/bookings');
+    expect(await screen.findByText("You haven't booked anything yet")).toBeInTheDocument();
+    expect(screen.queryByText('Show all bookings')).not.toBeInTheDocument();
+  });
+});

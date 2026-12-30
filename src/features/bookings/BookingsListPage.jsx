@@ -89,6 +89,15 @@ export function BookingsListPage() {
           description="Check your connection and try again."
           onRetry={retry}
         />
+      ) : bookings.length === 0 && selectedFilter !== 'all' ? (
+        <div className="min-h-[380px] flex items-center justify-center">
+          <EmptyState
+            title={`No ${selectedFilter} bookings`}
+            description="None of your bookings have this status right now."
+            actionLabel="Show all bookings"
+            onAction={() => setSelectedFilter('all')}
+          />
+        </div>
       ) : bookings.length === 0 ? (
         <div className="min-h-[380px] flex items-center justify-center">
           <EmptyState
