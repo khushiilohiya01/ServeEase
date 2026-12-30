@@ -305,10 +305,6 @@ export function BookingDetailPage() {
             <p className="text-neutral-600 leading-relaxed">
               If the work isn't right within 30 days, we'll send someone back to fix it at no cost.
             </p>
-            <div className="pt-3 border-t border-neutral-100">
-              <span className="text-neutral-400 block font-medium">Customer Support Hotline</span>
-              <span className="font-bold text-neutral-900 text-sm">1800-123-SERVE (Toll Free)</span>
-            </div>
           </Card>
         </div>
       </div>

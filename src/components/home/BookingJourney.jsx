@@ -256,7 +256,7 @@ export function BookingJourney() {
             <span className="font-medium">Every stage is backed by our upfront pricing & 30-day rework guarantee</span>
           </div>
           <span className="text-[11px] text-[#647269]/80 font-normal">
-            No surprise charges at the door • Real people on the phone
+            No surprise charges at the door
           </span>
         </div>
       </div>

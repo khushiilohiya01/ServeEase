@@ -1,4 +1,4 @@
-import { ShieldCheck, Receipt, CalendarCheck, Headphones } from 'lucide-react';
+import { ShieldCheck, Receipt, CalendarCheck, Wallet } from 'lucide-react';
 
 const TRUST_PILLARS = [
   {
@@ -17,9 +17,9 @@ const TRUST_PILLARS = [
     desc: 'Convenient appointment windows',
   },
   {
-    icon: Headphones,
-    title: 'Dedicated Support',
-    desc: 'Help before, during and after the job',
+    icon: Wallet,
+    title: 'Pay After the Job',
+    desc: 'Check the work first, then pay',
   },
 ];
 
