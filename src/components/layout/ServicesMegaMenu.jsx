@@ -14,6 +14,11 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { SERVICES } from '../../data/servicesData';
+import { formatCurrency } from '../../lib/formatters';
+
+const FEATURED_SERVICE = SERVICES.find((s) => s.id === 'full-home-cleaning');
+const FEATURED_PRICE = Math.min(...Object.values(FEATURED_SERVICE.pricing.prices));
 
 const CATEGORY_ITEMS = [
   {
@@ -207,7 +212,7 @@ export function ServicesMegaMenu({ isOpen, onClose }) {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#367A55]" />
-                    <span>Fixed rate from ₹1,499</span>
+                    <span>Fixed rate from {formatCurrency(FEATURED_PRICE)}</span>
                   </div>
                 </div>
               </div>
@@ -217,7 +222,7 @@ export function ServicesMegaMenu({ isOpen, onClose }) {
                   type="button"
                   onClick={() => {
                     onClose();
-                    navigate('/services/1');
+                    navigate(`/services/${FEATURED_SERVICE.id}`);
                   }}
                   className="w-full py-2.5 px-4 rounded-xl bg-[#173D32] hover:bg-[#245544] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm hover:shadow"
                 >
