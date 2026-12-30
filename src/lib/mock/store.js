@@ -302,6 +302,7 @@ export class MockStore {
 
   createCheckoutSession(bookingId, paymentMethod = 'card') {
     const booking = this.getPayableBooking(bookingId);
+    if (booking.payment.status === 'succeeded') throw new ApiError('This booking is already paid.', 409);
     return {
       session_id: `cs_test_${Date.now()}`,
       booking_id: booking.id,
@@ -327,16 +328,17 @@ export class MockStore {
 
   confirmPayment(bookingId, { provider, order_id, payment_id } = {}) {
     const booking = this.getPayableBooking(bookingId);
+    // paying again returns the first payment
+    if (booking.payment.status === 'succeeded') return { booking, payment: booking.payment };
+
     const payment = {
-      id: Date.now(),
-      booking_id: booking.id,
+      ...booking.payment,
       provider: provider || 'online_payment',
       provider_order_id: order_id || `ord_${Date.now()}`,
       provider_payment_id: payment_id || `pay_${Date.now()}`,
       amount: booking.total_amount,
-      currency: 'INR',
       status: 'succeeded',
-      created_at: now(),
+      paid_at: now(),
       updated_at: now(),
     };
     booking.payment = payment;

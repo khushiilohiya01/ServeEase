@@ -128,3 +128,32 @@ describe('cancelled and completed bookings', () => {
     await expect(setStatus('SE-26K702', 'cancelled')).rejects.toThrow("A completed booking can't be changed to cancelled.");
   });
 });
+
+describe('paying twice', () => {
+  it('keeps the first payment', async () => {
+    const { id } = await book();
+    const { data: first } = await payOnline(id, 'pay_first');
+    const { data: second } = await payOnline(id, 'pay_second');
+    expect(second.payment).toEqual(first.payment);
+    expect(second.payment.provider_payment_id).toBe('pay_first');
+
+    const { data: payments } = await apiRequest('/payments');
+    expect(payments.filter((p) => p.booking_id === id)).toHaveLength(1);
+    await expect(send('POST', '/payments/checkout-session', { booking_id: id })).rejects.toThrow('This booking is already paid.');
+  });
+
+  it('turns the pending payment into the paid one instead of adding another', async () => {
+    const booking = await book({ payment_method: 'pay_after_service' });
+    const pendingId = booking.payment.id;
+    await new Promise((resolve) => setTimeout(resolve, 5)); // ids come from the clock
+    const { data } = await payOnline(booking.id);
+    expect(data.payment).toMatchObject({ id: pendingId, status: 'succeeded' });
+  });
+
+  it('does not undo a payment when pay after service is chosen later', async () => {
+    const { id } = await book();
+    await payOnline(id);
+    await payAfter(id);
+    expect((await getBooking(id)).payment.status).toBe('succeeded');
+  });
+});

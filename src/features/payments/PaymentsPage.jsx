@@ -105,7 +105,7 @@ export function PaymentsPage() {
                       {p.provider?.replace(/_/g, ' ')}
                     </td>
                     <td className="py-4 px-4 text-neutral-500">
-                      {formatDateTime(p.created_at)}
+                      {formatDateTime(p.paid_at || p.created_at)}
                     </td>
                     <td className="py-4 px-4 font-bold text-neutral-900 text-sm">
                       {formatCurrency(p.amount, p.currency)}

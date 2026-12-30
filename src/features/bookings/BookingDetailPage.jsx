@@ -247,7 +247,7 @@ export function BookingDetailPage() {
                 <div>
                   <span className="text-[#66716A] block font-medium">Processed At</span>
                   <span className="font-semibold text-neutral-800">
-                    {formatDateTime(booking.payment?.created_at || booking.created_at)}
+                    {formatDateTime(booking.payment?.paid_at || booking.payment?.created_at || booking.created_at)}
                   </span>
                 </div>
               </div>
