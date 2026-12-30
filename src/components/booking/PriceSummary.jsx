@@ -2,6 +2,7 @@ import { ShieldCheck } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import { formatCurrency, formatDuration } from '../../lib/formatters';
 import { priceBreakdown } from '../../lib/pricing';
+import { getServiceNumericPrice } from '../../data/servicesData';
 import { ServiceSpotIllustration } from '../illustrations/ServiceSpotIllustration';
 
 export function PriceSummary({
@@ -13,7 +14,7 @@ export function PriceSummary({
 }) {
   if (!service) return null;
 
-  const basePrice = service.base_price || 0;
+  const basePrice = getServiceNumericPrice(service);
   const { tax: taxes, platformFee: fee, total: beforeDiscount } = priceBreakdown(basePrice);
   const total = Math.max(0, beforeDiscount - couponDiscount);
 
@@ -33,7 +34,7 @@ export function PriceSummary({
           />
           <div className="min-w-0">
             <h4 className="text-xs font-bold text-neutral-900 line-clamp-1">{service.name}</h4>
-            <p className="text-[11px] text-neutral-500 mt-0.5">Est. {formatDuration(service.duration_minutes)}</p>
+            <p className="text-[11px] text-neutral-500 mt-0.5">Est. {formatDuration(service.durationMins)}</p>
             <span className="inline-block mt-1 text-xs font-bold text-teal-700">
               {formatCurrency(basePrice)}
             </span>

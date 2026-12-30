@@ -3,7 +3,7 @@ import {
   ArrowRight,
   ShieldCheck,
 } from 'lucide-react';
-import { INITIAL_SERVICES } from '../../lib/mockData';
+import { SERVICES } from '../../data/servicesData';
 import { ServiceCard } from '../services/ServiceCard';
 import { Reveal } from '../motion/Reveal';
 import { RevealCard } from '../services/ServiceGrid';
@@ -19,7 +19,7 @@ const DEFAULT_FEATURED_IDS = [
 
 export function ExploreServices() {
   const displayedServices = DEFAULT_FEATURED_IDS
-    .map((id) => INITIAL_SERVICES.find((s) => s.id === id))
+    .map((id) => SERVICES.find((s) => s.id === id))
     .filter(Boolean);
 
   return (

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { apiRequest, setAuthToken, getAuthToken } from '../lib/apiClient';
+import { apiRequest } from '../lib/apiClient';
+import { setAuthToken, getAuthToken } from '../lib/authToken';
 
 const AuthContext = createContext(null);
 
@@ -17,8 +18,8 @@ export function AuthProvider({ children }) {
     }
 
     try {
-      const response = await apiRequest('/auth/me', { method: 'GET' });
-      setUser(response?.data || response?.user || null);
+      const { data } = await apiRequest('/auth/me');
+      setUser(data);
     } catch (err) {
       console.warn('Session expired or invalid:', err.message);
       setAuthToken(null);
@@ -44,27 +45,24 @@ export function AuthProvider({ children }) {
   }, [checkSession]);
 
   const login = async ({ email, password }) => {
-    const res = await apiRequest('/auth/login', {
+    const { data } = await apiRequest('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
 
-    const authToken = res.token || 'demo_session_token';
-    const authUser = res.user || { id: 1, email, full_name: 'Customer', status: 'active' };
-
-    setAuthToken(authToken);
-    setToken(authToken);
-    setUser(authUser);
-    return authUser;
+    setAuthToken(data.token);
+    setToken(data.token);
+    setUser(data.user);
+    return data.user;
   };
 
   const register = async ({ full_name, email, password, phone }) => {
-    const res = await apiRequest('/auth/register', {
+    const { data } = await apiRequest('/auth/register', {
       method: 'POST',
       body: JSON.stringify({ full_name, email, password, phone }),
     });
 
-    return res?.user || { full_name, email };
+    return data;
   };
 
   const logout = async () => {

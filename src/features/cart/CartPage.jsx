@@ -83,7 +83,7 @@ export function CartPage() {
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="flex items-start gap-4">
                       <ServiceSpotIllustration
-                        serviceId={item.serviceId || item.id}
+                        serviceId={item.serviceId}
                         category={item.category}
                         aspect="aspect-square"
                         className="w-16 h-16 sm:w-20 sm:h-20 shrink-0"

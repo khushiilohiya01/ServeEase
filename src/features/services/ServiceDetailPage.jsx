@@ -95,8 +95,8 @@ export function ServiceDetailPage() {
     );
   }
 
-  const duration = service.durationMins || service.duration_minutes || 45;
-  const inclusions = service.includes || service.inclusions || [];
+  const duration = service.durationMins;
+  const inclusions = service.includes;
   const pricing = service.pricing;
 
   return (

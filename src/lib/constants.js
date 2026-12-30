@@ -12,22 +12,11 @@ export const SERVICE_CATEGORIES = [
   { id: 'odd_jobs', name: 'Odd Jobs & Mounts', icon: 'Wrench', shortName: 'Odd Jobs', count: 6 },
 ];
 
-export const CATEGORY_COMPATIBILITY_MAP = {
-  home_cleaning: 'cleaning',
-  cleaning: 'cleaning',
-  ac_appliances: 'ac',
-  ac_heating: 'ac',
-  handyman: 'odd_jobs',
-  carpentry: 'carpenter',
-  electrical: 'electrician',
-  plumbing: 'plumber',
-};
-
 export const SORT_OPTIONS = [
   { value: 'recommended', label: 'Recommended' },
   { value: 'price_asc', label: 'Price: Low to High' },
   { value: 'price_desc', label: 'Price: High to Low' },
-  { value: 'rating_desc', label: 'Highest Rated' },
+  { value: 'popular', label: 'Most Popular' },
   { value: 'duration_asc', label: 'Fastest Duration' },
 ];
 

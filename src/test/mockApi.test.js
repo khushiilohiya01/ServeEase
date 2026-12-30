@@ -18,6 +18,42 @@ beforeEach(async () => {
   await login();
 });
 
+describe('mock api: response shapes', () => {
+  it('returns services exactly in the catalogue shape', async () => {
+    const { data } = await apiRequest('/services/ac-service-jet-wash');
+    expect(data).toMatchObject({ durationMins: 45, pricing: { kind: 'fixed', price: 599 } });
+    expect(data.includes.length).toBeGreaterThan(0);
+    for (const oldField of ['duration_minutes', 'inclusions', 'base_price', 'image_url', 'slug']) {
+      expect(data).not.toHaveProperty(oldField);
+    }
+  });
+
+  it('filters by the real category ids only', async () => {
+    const { data: cleaning } = await apiRequest('/services?category=cleaning');
+    expect(cleaning.length).toBeGreaterThan(0);
+    expect(cleaning.every((s) => s.category === 'cleaning')).toBe(true);
+
+    const { data: oldAlias } = await apiRequest('/services?category=home_cleaning');
+    expect(oldAlias).toEqual([]);
+  });
+
+  it('never sends the password back', async () => {
+    const { data: me } = await apiRequest('/auth/me');
+    expect(me.email).toBe('rahul.sharma@example.com');
+    expect(me).not.toHaveProperty('password');
+
+    const { data: login } = await post('/auth/login', { email: 'rahul.sharma@example.com', password: 'demopassword' });
+    expect(login.token).toBeTruthy();
+    expect(login.user).not.toHaveProperty('password');
+  });
+
+  it('wraps every response in { data }', async () => {
+    const { data: logout } = await post('/auth/logout', {});
+    expect(logout).toBeNull();
+    await expect(apiRequest('/addresses')).rejects.toThrow(/sign in/i);
+  });
+});
+
 describe('mock api: bookings', () => {
   it('books the service that was actually picked', async () => {
     const { data } = await post('/bookings', { service_id: 'tap-leaking', address_id: 1 });

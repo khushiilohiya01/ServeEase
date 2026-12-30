@@ -15,11 +15,9 @@ export function ServiceCard({ service }) {
     category,
     description,
     durationMins,
-    duration_minutes,
     pricing,
   } = service;
 
-  const duration = durationMins || duration_minutes || 45;
   const priceDisplay = formatPricingDisplay(pricing, selectedBhk);
   const inCart = isInCart(service);
 
@@ -52,7 +50,7 @@ export function ServiceCard({ service }) {
 
           <div className="mt-2.5 flex items-center gap-1.5 text-xs text-[#647269]">
             <Clock className="w-3.5 h-3.5 text-[#647269]" />
-            <span>{formatDuration(duration)}</span>
+            <span>{formatDuration(durationMins)}</span>
           </div>
 
           {pricing?.kind === 'per_bhk' && (

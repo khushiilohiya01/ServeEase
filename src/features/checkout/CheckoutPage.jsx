@@ -267,7 +267,7 @@ export function CheckoutPage() {
                       {booking.service?.name}
                     </h4>
                     <p className="text-[#66716A] mt-0.5">
-                      Est. {formatDuration(booking.service?.duration_minutes)}
+                      Est. {formatDuration(booking.service?.durationMins)}
                     </p>
                   </div>
                 </div>
