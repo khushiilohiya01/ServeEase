@@ -62,6 +62,17 @@ const STATUS_CHANGES = {
   confirmed: ['cancelled', 'completed'],
 };
 
+const RESCHEDULABLE = ['pending', 'confirmed'];
+
+function checkNewTime(value) {
+  const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})T/.exec(value) ?? [];
+  const time = new Date(value);
+  // Date turns 31 February into 3 March, so check that the day exists
+  const isRealDay = day && new Date(Date.UTC(year, month - 1, day)).getUTCDate() === Number(day);
+  if (!isRealDay || Number.isNaN(time.getTime())) throw new ApiError('Please choose a valid date and time.', 400);
+  if (time <= new Date()) throw new ApiError('That time has already passed. Please choose a later one.', 400);
+}
+
 // every booking has a payment, which stays pending until money is received
 function pendingPayment(booking) {
   return {
@@ -294,14 +305,25 @@ export class MockStore {
 
   updateBooking(id, { status, scheduled_at, notes }) {
     const booking = this.getBooking(id);
-    if (status && status !== booking.status) {
-      if (!STATUS_CHANGES[booking.status]?.includes(status)) {
-        throw new ApiError(`A ${booking.status} booking can't be changed to ${status}.`, 409);
+    const isStatusChange = status && status !== booking.status;
+    const isReschedule = scheduled_at !== undefined;
+
+    // check everything first, so a rejected request changes nothing
+    if (isStatusChange && !STATUS_CHANGES[booking.status]?.includes(status)) {
+      throw new ApiError(`A ${booking.status} booking can't be changed to ${status}.`, 409);
+    }
+    if (isReschedule) {
+      if (!RESCHEDULABLE.includes(booking.status)) {
+        throw new ApiError(`This booking is ${booking.status}, so it can't be rescheduled.`, 409);
       }
+      checkNewTime(scheduled_at);
+    }
+
+    if (isStatusChange) {
       booking.status = status;
       if (status === 'cancelled') booking.payment = cancelPayment(booking.payment);
     }
-    if (scheduled_at) booking.scheduled_at = scheduled_at;
+    if (isReschedule) booking.scheduled_at = scheduled_at;
     if (typeof notes === 'string') booking.notes = notes;
     booking.updated_at = now();
     save(KEYS.bookings, this.bookings);

@@ -89,3 +89,51 @@ describe('mock api: bookings', () => {
     await expect(apiRequest('/bookings/SE-26K701')).rejects.toThrow(/not found/i);
   });
 });
+
+describe('mock api: rescheduling a booking', () => {
+  const CONFIRMED = 'SE-26K701';
+  const COMPLETED = 'SE-26K702';
+  const hoursFromNow = (hours) => new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+  const update = (id, fields) => apiRequest(`/bookings/${id}`, { method: 'PATCH', body: JSON.stringify(fields) });
+  const getBooking = async (id) => structuredClone((await apiRequest(`/bookings/${id}`)).data);
+
+  // the request must fail with this status and message, and leave the booking as it was
+  async function expectRejected(id, fields, status, message) {
+    const before = await getBooking(id);
+    await expect(update(id, fields)).rejects.toMatchObject({ status, message });
+    expect(await getBooking(id)).toEqual(before);
+  }
+
+  it('moves pending and confirmed bookings to a later time', async () => {
+    const { data: pending } = await post('/bookings', { service_id: 'tap-leaking', address_id: 1 });
+    for (const [id, status] of [[pending.id, 'pending'], [CONFIRMED, 'confirmed']]) {
+      const scheduled_at = hoursFromNow(48);
+      await update(id, { scheduled_at });
+      expect(await getBooking(id)).toMatchObject({ status, scheduled_at });
+    }
+  });
+
+  it('is refused for cancelled and completed bookings', async () => {
+    await update(CONFIRMED, { status: 'cancelled' });
+    const fields = { scheduled_at: hoursFromNow(48), notes: 'new note' };
+    await expectRejected(CONFIRMED, fields, 409, "This booking is cancelled, so it can't be rescheduled.");
+    await expectRejected(COMPLETED, fields, 409, "This booking is completed, so it can't be rescheduled.");
+  });
+
+  it.each([['tomorrow'], [''], [null], [5], ['2099-13-01T10:00:00.000Z'], ['2099-02-31T10:00:00.000Z']])(
+    'is refused for the invalid date %j',
+    async (scheduled_at) => {
+      await expectRejected(CONFIRMED, { scheduled_at }, 400, 'Please choose a valid date and time.');
+    }
+  );
+
+  it('is refused for a time that has passed', async () => {
+    await expectRejected(CONFIRMED, { scheduled_at: hoursFromNow(-1) }, 400,
+      'That time has already passed. Please choose a later one.');
+  });
+
+  it('changes nothing when one part of a request is refused', async () => {
+    await expectRejected(CONFIRMED, { status: 'cancelled', scheduled_at: 'tomorrow', notes: 'new note' }, 400,
+      'Please choose a valid date and time.');
+  });
+});
