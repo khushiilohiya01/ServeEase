@@ -190,7 +190,7 @@ export function BookingSuccessPage() {
                 What happens next?
               </div>
               <p className="text-neutral-600 leading-relaxed">
-                This is a demo booking, so no technician will come. You can reschedule or cancel it from My Bookings.
+                This is a demo booking, so no technician will come. You can reschedule or cancel it from My Bookings. Cancelling is free any time before the slot starts.
               </p>
             </div>
 

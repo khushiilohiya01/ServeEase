@@ -213,7 +213,7 @@ export function Footer() {
                   onClick={() =>
                     openLegalModal(
                       'Terms of Service',
-                      'Every job is done by a technician we have checked. You can cancel for free up to 2 hours before your slot.'
+                      'Every job is done by a technician we have checked. You can cancel for free any time before your slot starts.'
                     )
                   }
                   className="hover:text-white transition-colors block py-0.5 text-left cursor-pointer"

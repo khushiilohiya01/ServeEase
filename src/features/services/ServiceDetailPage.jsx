@@ -309,7 +309,7 @@ export function ServiceDetailPage() {
                 </div>
                 <div className="flex justify-between">
                   <span>Cancellation</span>
-                  <span className="font-semibold text-[#173D32]">Free anytime before arrival</span>
+                  <span className="font-semibold text-[#173D32]">Free any time before the slot starts</span>
                 </div>
               </div>
 
