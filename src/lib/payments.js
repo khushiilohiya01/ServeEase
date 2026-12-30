@@ -5,6 +5,11 @@ export function getPaymentBlock(booking) {
     : null;
 }
 
+// Quote services cost nothing until the visit, so there is nothing to pay online.
+export function canPayOnline(total) {
+  return total > 0;
+}
+
 const AMOUNT_LABELS = {
   succeeded: 'Total Paid',
   refunded: 'Refunded (simulated)',

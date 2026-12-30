@@ -304,6 +304,52 @@ describe('bookings with nothing to pay yet', () => {
     await openPage(`${path}/${id}`);
     expect((await screen.findByText(label)).parentElement).toHaveTextContent(/₹0$/);
   });
+
+  it.each(['/payments/checkout-session', '/payments/confirm'])('are refused by %s', async (path) => {
+    const { id } = await book({ service_id: QUOTE_SERVICE });
+    await expect(send('POST', path, { booking_id: id })).rejects.toMatchObject({
+      status: 409,
+      message: 'There is nothing to pay online for this booking.',
+    });
+    expect(await getBooking(id)).toMatchObject({ status: 'pending', payment: { status: 'pending' } });
+
+    await payAfter(id);
+    expect(await getBooking(id)).toMatchObject({ status: 'confirmed', payment: { status: 'pending' } });
+  });
+
+  it('can only be confirmed with pay after service on the checkout page', async () => {
+    const { id } = await book({ service_id: QUOTE_SERVICE });
+    await openPage(`/checkout/${id}`);
+    expect(await screen.findByText('Pay after the job')).toBeInTheDocument();
+    expect(screen.queryByText('Pay online (demo)')).not.toBeInTheDocument();
+    expect(screen.queryByText('Credit / Debit Card / UPI')).not.toBeInTheDocument();
+
+    await click('Confirm booking');
+    await screen.findByText(/you're all booked/i);
+    expect(await getBooking(id)).toMatchObject({ status: 'confirmed', payment: { status: 'pending', provider: 'pay_after_service' } });
+  });
+
+  it('can only be confirmed with pay after service in the cart checkout', async () => {
+    localStorage.setItem('serveease_guest_cart', JSON.stringify([
+      { cartItemId: 'c1', serviceId: QUOTE_SERVICE, name: 'Pigeon net installation', bhk: null, quantity: 1, price: 0 },
+    ]));
+    await openPage('/checkout');
+    await screen.findByText(/Flat 402/);
+    expect(screen.getByText('Pay After Service')).toBeInTheDocument();
+    expect(screen.queryByText('Online Payment / UPI')).not.toBeInTheDocument();
+
+    await click('Confirm booking');
+    await screen.findByText(/you're all booked/i);
+    const { data: [booking] } = await apiRequest('/bookings');
+    expect(booking).toMatchObject({ total_amount: 0, status: 'confirmed', payment: { status: 'pending', provider: 'pay_after_service' } });
+  });
+
+  it('say "Confirm booking" instead of "Pay now" on the details page', async () => {
+    const { id } = await book({ service_id: QUOTE_SERVICE });
+    await openPage(`/bookings/${id}`);
+    fireEvent.click(await screen.findByRole('link', { name: 'Confirm booking' }));
+    expect(await screen.findByText('Pay after the job')).toBeInTheDocument();
+  });
 });
 
 describe('pay now link', () => {

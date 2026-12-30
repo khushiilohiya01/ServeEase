@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../../lib/apiClient';
 import { formatCurrency, formatDateTime, getStatusBadgeVariant } from '../../lib/formatters';
-import { getAmountLabel } from '../../lib/payments';
+import { canPayOnline, getAmountLabel } from '../../lib/payments';
 import { formatBookingSelection } from '../../data/servicesData';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
@@ -156,7 +156,7 @@ export function BookingDetailPage() {
             {booking.status === 'pending' && (
               <Link to={`/checkout/${booking.id}`}>
                 <Button variant="primary" size="sm" icon={CreditCard}>
-                  Pay now
+                  {canPayOnline(booking.total_amount) ? 'Pay now' : 'Confirm booking'}
                 </Button>
               </Link>
             )}

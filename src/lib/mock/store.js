@@ -1,6 +1,6 @@
 import { SERVICES, getServiceNumericPrice, normalizeBhk, normalizeQuantity } from '../../data/servicesData';
 import { priceBreakdown } from '../pricing';
-import { getPaymentBlock } from '../payments';
+import { canPayOnline, getPaymentBlock } from '../payments';
 import { ApiError } from '../apiError';
 import { getAuthToken, setAuthToken } from '../authToken';
 import { SEED_USERS, SEED_ADDRESSES, SEED_BOOKINGS } from './seed';
@@ -353,9 +353,16 @@ export class MockStore {
     return booking;
   }
 
+  requireOnlineTotal(booking) {
+    if (!canPayOnline(booking.total_amount)) {
+      throw new ApiError('There is nothing to pay online for this booking.', 409);
+    }
+  }
+
   createCheckoutSession(bookingId, paymentMethod = 'card') {
     const booking = this.getPayableBooking(bookingId);
     if (booking.payment.status === 'succeeded') throw new ApiError('This booking is already paid.', 409);
+    this.requireOnlineTotal(booking);
     return {
       session_id: `cs_test_${Date.now()}`,
       booking_id: booking.id,
@@ -383,6 +390,7 @@ export class MockStore {
     const booking = this.getPayableBooking(bookingId);
     // paying again returns the first payment
     if (booking.payment.status === 'succeeded') return { booking, payment: booking.payment };
+    this.requireOnlineTotal(booking);
 
     const payment = {
       ...booking.payment,

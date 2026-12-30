@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../../lib/apiClient';
 import { formatCurrency, formatDateTime, formatDuration } from '../../lib/formatters';
-import { getPaymentBlock } from '../../lib/payments';
+import { canPayOnline, getPaymentBlock } from '../../lib/payments';
 import { formatBookingSelection, getBookingPath } from '../../data/servicesData';
 import { Button } from '../../components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
@@ -30,7 +30,7 @@ export function CheckoutPage() {
   const [booking, setBooking] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState('card_sandbox');
+  const [chosenMethod, setChosenMethod] = useState('card_sandbox');
 
   const [cardData, setCardData] = useState({
     name: user?.full_name || '',
@@ -60,6 +60,9 @@ export function CheckoutPage() {
 
     loadBooking();
   }, [bookingId, navigate]);
+
+  const offerOnline = canPayOnline(booking?.total_amount);
+  const paymentMethod = offerOnline ? chosenMethod : 'pay_later';
 
   const handleProcessPayment = async () => {
     setIsProcessing(true);
@@ -179,60 +182,64 @@ export function CheckoutPage() {
               </CardHeader>
 
               <CardContent className="space-y-5">
-                <div className="p-4 rounded-xl bg-[#E8EDE7]/60 border border-[#DDE4DB] text-xs text-[#173D32] space-y-1">
-                  <div className="font-semibold flex items-center gap-1.5 text-[#173D32]">
-                    <ShieldCheck className="w-4 h-4 text-[#173D32]" />
-                    Pay online (demo)
-                  </div>
-                  <p className="text-[#647269]">
-                    Supports UPI (GPay, PhonePe, Paytm), Credit/Debit Cards, and NetBanking. No real money will be charged.
-                  </p>
-                </div>
+                {offerOnline && (
+                  <>
+                    <div className="p-4 rounded-xl bg-[#E8EDE7]/60 border border-[#DDE4DB] text-xs text-[#173D32] space-y-1">
+                      <div className="font-semibold flex items-center gap-1.5 text-[#173D32]">
+                        <ShieldCheck className="w-4 h-4 text-[#173D32]" />
+                        Pay online (demo)
+                      </div>
+                      <p className="text-[#647269]">
+                        Supports UPI (GPay, PhonePe, Paytm), Credit/Debit Cards, and NetBanking. No real money will be charged.
+                      </p>
+                    </div>
+
+                    <div
+                      onClick={() => setChosenMethod('card_sandbox')}
+                      className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+                        paymentMethod === 'card_sandbox'
+                          ? 'border-[#173D32] bg-[#E8EDE7]/40 ring-2 ring-[#173D32]/20'
+                          : 'border-[#DDE4DB] bg-white hover:border-[#173D32]/40'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2.5">
+                          <CreditCard className="w-5 h-5 text-[#173D32]" />
+                          <span className="text-sm font-semibold text-[#191E1B]">
+                            Credit / Debit Card / UPI
+                          </span>
+                        </div>
+                        <span className="text-xs font-semibold text-[#173D32] bg-[#E8EDE7] px-2 py-0.5 rounded">
+                          Fast Checkout
+                        </span>
+                      </div>
+
+                      <div className="space-y-3 pt-2">
+                        <Input
+                          label="Cardholder / Payer Name"
+                          value={cardData.name}
+                          onChange={(e) => setCardData({ ...cardData, name: e.target.value })}
+                          disabled
+                        />
+                        <div className="grid grid-cols-2 gap-3">
+                          <Input
+                            label="Card Number / UPI ID"
+                            value={cardData.number}
+                            disabled
+                          />
+                          <Input
+                            label="Expires / CVV"
+                            value={`${cardData.expiry} • ${cardData.cvv}`}
+                            disabled
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 <div
-                  onClick={() => setPaymentMethod('card_sandbox')}
-                  className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                    paymentMethod === 'card_sandbox'
-                      ? 'border-[#173D32] bg-[#E8EDE7]/40 ring-2 ring-[#173D32]/20'
-                      : 'border-[#DDE4DB] bg-white hover:border-[#173D32]/40'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2.5">
-                      <CreditCard className="w-5 h-5 text-[#173D32]" />
-                      <span className="text-sm font-semibold text-[#191E1B]">
-                        Credit / Debit Card / UPI
-                      </span>
-                    </div>
-                    <span className="text-xs font-semibold text-[#173D32] bg-[#E8EDE7] px-2 py-0.5 rounded">
-                      Fast Checkout
-                    </span>
-                  </div>
-
-                  <div className="space-y-3 pt-2">
-                    <Input
-                      label="Cardholder / Payer Name"
-                      value={cardData.name}
-                      onChange={(e) => setCardData({ ...cardData, name: e.target.value })}
-                      disabled
-                    />
-                    <div className="grid grid-cols-2 gap-3">
-                      <Input
-                        label="Card Number / UPI ID"
-                        value={cardData.number}
-                        disabled
-                      />
-                      <Input
-                        label="Expires / CVV"
-                        value={`${cardData.expiry} • ${cardData.cvv}`}
-                        disabled
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div
-                  onClick={() => setPaymentMethod('pay_later')}
+                  onClick={() => setChosenMethod('pay_later')}
                   className={`p-4 rounded-2xl border transition-all cursor-pointer ${
                     paymentMethod === 'pay_later'
                       ? 'border-[#173D32] bg-[#E8EDE7]/40 ring-2 ring-[#173D32]/20'

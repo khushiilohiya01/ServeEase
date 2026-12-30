@@ -17,6 +17,7 @@ import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
 import { TIME_SLOTS, PAYMENT_PROMISE, GUARANTEE_PROMISE } from '../../lib/constants';
 import { formatCurrency } from '../../lib/formatters';
+import { canPayOnline } from '../../lib/payments';
 import { firstOpenSlot, isSlotInPast, slotToISO, toDateKey } from '../../lib/dates';
 import toast from 'react-hot-toast';
 
@@ -29,7 +30,7 @@ export function CartCheckoutPage() {
   const [initialSlot] = useState(() => firstOpenSlot(TIME_SLOTS));
   const [selectedDate, setSelectedDate] = useState(initialSlot.date);
   const [selectedSlot, setSelectedSlot] = useState(initialSlot.slot);
-  const [paymentOption, setPaymentOption] = useState('pay_after');
+  const [chosenOption, setChosenOption] = useState('pay_after');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAddingAddress, setIsAddingAddress] = useState(false);
@@ -38,6 +39,9 @@ export function CartCheckoutPage() {
     line1: '',
     ...getChosenArea(),
   }));
+
+  const offerOnline = canPayOnline(total);
+  const paymentOption = offerOnline ? chosenOption : 'pay_after';
 
   useEffect(() => {
     async function loadAddresses() {
@@ -318,7 +322,7 @@ export function CartCheckoutPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setPaymentOption('pay_after')}
+                onClick={() => setChosenOption('pay_after')}
                 className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
                   paymentOption === 'pay_after'
                     ? 'border-[#173D32] bg-[#E8EBE2]/40 ring-1 ring-[#173D32]/20'
@@ -334,23 +338,25 @@ export function CartCheckoutPage() {
                 </div>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setPaymentOption('online_payment')}
-                className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
-                  paymentOption === 'online_payment'
-                    ? 'border-[#173D32] bg-[#E8EBE2]/40 ring-1 ring-[#173D32]/20'
-                    : 'border-[#DDE3DA] hover:border-[#173D32]/40'
-                }`}
-              >
-                <CreditCard className="w-5 h-5 text-[#173D32] shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="text-xs font-bold text-neutral-900">Online Payment / UPI</h4>
-                  <p className="text-[11px] text-neutral-500 mt-0.5">
-                    Pay now with Google Pay, PhonePe, Paytm or a card.
-                  </p>
-                </div>
-              </button>
+              {offerOnline && (
+                <button
+                  type="button"
+                  onClick={() => setChosenOption('online_payment')}
+                  className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
+                    paymentOption === 'online_payment'
+                      ? 'border-[#173D32] bg-[#E8EBE2]/40 ring-1 ring-[#173D32]/20'
+                      : 'border-[#DDE3DA] hover:border-[#173D32]/40'
+                  }`}
+                >
+                  <CreditCard className="w-5 h-5 text-[#173D32] shrink-0 mt-0.5" />
+                  <div>
+                    <h4 className="text-xs font-bold text-neutral-900">Online Payment / UPI</h4>
+                    <p className="text-[11px] text-neutral-500 mt-0.5">
+                      Pay now with Google Pay, PhonePe, Paytm or a card.
+                    </p>
+                  </div>
+                </button>
+              )}
             </div>
           </Card>
         </div>
