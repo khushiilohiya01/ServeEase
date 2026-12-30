@@ -138,7 +138,10 @@ export function BookingWizardPage() {
     }
   };
 
-  const currentSelectedAddress = addresses.find((a) => a.id === selectedAddressId);
+  // while the new address form is open, that's the address being booked
+  const currentSelectedAddress = isAddingNewAddress
+    ? newAddress.line1.trim() && newAddress
+    : addresses.find((a) => a.id === selectedAddressId);
 
   const handleNextStep = () => {
     if (currentStep === 1) {
@@ -169,7 +172,7 @@ export function BookingWizardPage() {
     try {
       const payload = {
         service_id: service.id,
-        address_id: selectedAddressId,
+        address_id: isAddingNewAddress ? null : selectedAddressId,
         scheduled_at: slotToISO(selectedDate, selectedSlot),
         notes,
         custom_address: isAddingNewAddress ? newAddress : null,
