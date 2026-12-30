@@ -64,6 +64,9 @@ describe('booking wizard address', () => {
   it('books the saved address when the user goes back and picks one', async () => {
     await openAddressStep();
     type(/street line 1/i, '12 Hill Road');
+    type(/city/i, 'Mumbai');
+    type(/state/i, 'Maharashtra');
+    type(/pin code/i, '400050');
     click(/review booking/i);
     expect(await screen.findByText(/Home: 12 Hill Road/)).toBeInTheDocument();
 
@@ -80,6 +83,7 @@ describe('booking wizard address', () => {
   it('stays on the address step and names what is missing', async () => {
     const showError = vi.spyOn(toast, 'error');
     await openAddressStep();
+    type(/city/i, 'Mumbai');
     type(/state/i, ' ');
     type(/pin code/i, '4000');
     click(/review booking/i);

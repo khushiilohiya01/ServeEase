@@ -9,7 +9,7 @@ import {
   Check,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/apiClient';
-import { getAddressError } from '../../lib/address';
+import { getAddressError, getChosenArea } from '../../lib/address';
 import { TIME_SLOTS } from '../../lib/constants';
 import { firstOpenSlot, isSlotInPast, slotToISO } from '../../lib/dates';
 import { BookingStepper } from '../../components/booking/BookingStepper';
@@ -51,16 +51,14 @@ export function BookingWizardPage() {
 
   const [isAddingNewAddress, setIsAddingNewAddress] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
-  const [newAddress, setNewAddress] = useState({
+  const [newAddress, setNewAddress] = useState(() => ({
     label: 'Home',
     line1: '',
     line2: '',
-    city: 'Bengaluru',
-    state: 'Karnataka',
-    postal_code: '560103',
+    ...getChosenArea(),
     country: 'India',
     is_default: true,
-  });
+  }));
 
   useEffect(() => {
     async function loadData() {

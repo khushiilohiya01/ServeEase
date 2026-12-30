@@ -52,7 +52,7 @@ describe('cart checkout address form', () => {
 
   it('does not save an incomplete address and names what is missing', async () => {
     const showError = vi.spyOn(toast, 'error');
-    type(/city/i, '');
+    type(/state/i, 'Maharashtra');
     type(/pincode/i, '56003');
     saveAddress();
 

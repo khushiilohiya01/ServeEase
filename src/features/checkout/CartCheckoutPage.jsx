@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { apiRequest } from '../../lib/apiClient';
-import { getAddressError } from '../../lib/address';
+import { getAddressError, getChosenArea } from '../../lib/address';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -33,13 +33,11 @@ export function CartCheckoutPage() {
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAddingAddress, setIsAddingAddress] = useState(false);
-  const [newAddress, setNewAddress] = useState({
+  const [newAddress, setNewAddress] = useState(() => ({
     label: 'Home',
     line1: '',
-    city: 'Bengaluru',
-    state: 'Karnataka',
-    postal_code: '560038',
-  });
+    ...getChosenArea(),
+  }));
 
   useEffect(() => {
     async function loadAddresses() {

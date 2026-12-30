@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../lib/apiClient';
+import { getAddressError, getChosenArea } from '../../lib/address';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
@@ -18,6 +19,15 @@ import { Modal } from '../../components/ui/Modal';
 import { Skeleton } from '../../components/ui/Skeleton';
 import toast from 'react-hot-toast';
 import { describeGeoError, getCurrentCoords, reverseGeocode } from '../../lib/geolocation';
+
+const newAddressForm = () => ({
+  label: 'Home',
+  line1: '',
+  line2: '',
+  ...getChosenArea(),
+  country: 'India',
+  is_default: false,
+});
 
 export function ProfilePage() {
   const { user, updateProfile } = useAuth();
@@ -32,16 +42,7 @@ export function ProfilePage() {
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
-  const [addressForm, setAddressForm] = useState({
-    label: 'Home',
-    line1: '',
-    line2: '',
-    city: 'Bengaluru',
-    state: 'Karnataka',
-    postal_code: '560103',
-    country: 'India',
-    is_default: false,
-  });
+  const [addressForm, setAddressForm] = useState(newAddressForm);
   const [isSavingAddress, setIsSavingAddress] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
 
@@ -103,8 +104,10 @@ export function ProfilePage() {
 
   const handleSaveAddress = async (e) => {
     e.preventDefault();
-    if (!addressForm.line1 || !addressForm.city) {
-      toast.error('Please enter street line 1 and city.');
+    const addressError =
+      getAddressError(addressForm) || (!addressForm.label.trim() && 'Please enter: address label');
+    if (addressError) {
+      toast.error(addressError);
       return;
     }
 
@@ -117,16 +120,7 @@ export function ProfilePage() {
       const created = res?.data;
       setAddresses((prev) => [...prev, created]);
       setIsAddressModalOpen(false);
-      setAddressForm({
-        label: 'Home',
-        line1: '',
-        line2: '',
-        city: 'Bengaluru',
-        state: 'Karnataka',
-        postal_code: '560103',
-        country: 'India',
-        is_default: false,
-      });
+      setAddressForm(newAddressForm());
       toast.success('New address added!');
     } catch (err) {
       toast.error(err.message || 'Error saving address');
@@ -309,7 +303,7 @@ export function ProfilePage() {
         title="Add New Service Address"
         description="Save a home or office you book for often."
       >
-        <form onSubmit={handleSaveAddress} className="space-y-4 pt-2">
+        <form onSubmit={handleSaveAddress} className="space-y-4 pt-2" noValidate>
           <div className="flex justify-end">
             <Button
               type="button"
