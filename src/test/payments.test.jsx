@@ -314,8 +314,8 @@ describe('cart checkout', () => {
 
 describe('bookings with nothing to pay yet', () => {
   it.each([
-    ['checkout', '/checkout', 'Safety & Platform Fee'],
-    ['details', '/bookings', 'Platform & Insurance Fee'],
+    ['checkout', '/checkout', 'Platform fee'],
+    ['details', '/bookings', 'Platform fee'],
   ])('show a platform fee of 0 on the %s page', async (_name, path, label) => {
     const { id } = await book({ service_id: QUOTE_SERVICE });
     await openPage(`${path}/${id}`);

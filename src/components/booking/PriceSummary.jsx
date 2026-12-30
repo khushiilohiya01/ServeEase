@@ -85,7 +85,7 @@ export function PriceSummary({
 
           <div className="flex justify-between">
             <span className="flex items-center gap-1">
-              Safety & Guarantee Fee
+              Platform fee
             </span>
             <span className="font-medium text-neutral-900">{formatCurrency(fee)}</span>
           </div>

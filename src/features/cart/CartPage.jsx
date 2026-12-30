@@ -161,7 +161,7 @@ export function CartPage() {
               <span className="font-semibold text-[#191E1B]">{formatCurrency(tax)}</span>
             </div>
             <div className="flex justify-between">
-              <span>Visit fee</span>
+              <span>Platform fee</span>
               <span className="font-semibold text-[#191E1B]">{formatCurrency(platformFee)}</span>
             </div>
             <div className="pt-3 border-t border-[#DDE4DB]/60 flex justify-between items-baseline text-sm">

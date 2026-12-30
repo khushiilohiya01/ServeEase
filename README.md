@@ -63,7 +63,7 @@ src/
   test/         tests
 ```
 
-Prices are the service price plus 5% GST and a ₹49 visit fee (see `src/lib/pricing.js`). Booking times are saved as ISO timestamps built from the date and slot you pick, in your local time (see `src/lib/dates.js`).
+Prices are the service price plus 5% GST and a ₹49 platform fee (see `src/lib/pricing.js`). Booking times are saved as ISO timestamps built from the date and slot you pick, in your local time (see `src/lib/dates.js`).
 
 ## Stack
 

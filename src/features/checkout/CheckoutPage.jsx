@@ -328,7 +328,7 @@ export function CheckoutPage() {
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Safety & Platform Fee</span>
+                    <span>Platform fee</span>
                     <span className="font-medium text-neutral-900">
                       {formatCurrency(booking.platform_fee)}
                     </span>

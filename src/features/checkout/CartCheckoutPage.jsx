@@ -399,7 +399,7 @@ export function CartCheckoutPage() {
               <span className="font-semibold text-neutral-900">{formatCurrency(tax)}</span>
             </div>
             <div className="flex justify-between">
-              <span>Visit fee</span>
+              <span>Platform fee</span>
               <span className="font-semibold text-neutral-900">{formatCurrency(platformFee)}</span>
             </div>
             <div className="pt-3 border-t border-[#DDE3DA]/60 flex justify-between items-baseline text-sm">
