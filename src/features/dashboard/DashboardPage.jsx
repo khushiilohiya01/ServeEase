@@ -19,10 +19,18 @@ import { Card, CardHeader, CardContent } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ServiceSpotIllustration } from '../../components/illustrations/ServiceSpotIllustration';
 
+// bookings still to come, soonest first
+function getUpcomingBookings(bookings, now) {
+  return bookings
+    .filter((b) => ['pending', 'confirmed'].includes(b.status) && new Date(b.scheduled_at) > now)
+    .sort((a, b) => new Date(a.scheduled_at) - new Date(b.scheduled_at));
+}
+
 export function DashboardPage() {
   const { user } = useAuth();
   const [bookings, setBookings] = useState([]);
   const [payments, setPayments] = useState([]);
+  const [loadedAt, setLoadedAt] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -35,6 +43,7 @@ export function DashboardPage() {
         ]);
         setBookings(bookingsRes?.data || []);
         setPayments(paymentsRes?.data || []);
+        setLoadedAt(new Date());
       } catch (err) {
         console.error('Error fetching dashboard summary:', err);
       } finally {
@@ -44,9 +53,8 @@ export function DashboardPage() {
     loadDashboard();
   }, []);
 
-  const upcomingBooking = bookings.find(
-    (b) => b.status === 'confirmed' || b.status === 'pending'
-  );
+  const upcomingBookings = getUpcomingBookings(bookings, loadedAt);
+  const upcomingBooking = upcomingBookings[0];
   const completedCount = bookings.filter((b) => b.status === 'completed').length;
   const paidPayments = payments.filter((p) => p.status === 'succeeded');
   const totalSpent = paidPayments.reduce((acc, p) => acc + (p.amount || 0), 0);
@@ -108,7 +116,7 @@ export function DashboardPage() {
             </div>
             <div className="mt-3">
               <span className="text-2xl font-bold text-neutral-900">
-                {bookings.filter((b) => b.status === 'confirmed' || b.status === 'pending').length}
+                {upcomingBookings.length}
               </span>
               <span className="text-xs text-[#66716A] block mt-0.5">Active schedule</span>
             </div>
