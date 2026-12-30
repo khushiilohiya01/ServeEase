@@ -1,44 +1,24 @@
-import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { apiRequest } from '../../lib/apiClient';
+import { useApiData } from '../../lib/useApiData';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { ServiceFilters } from '../../components/services/ServiceFilters';
 import { ServiceGrid } from '../../components/services/ServiceGrid';
 
 export function ServicesListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [services, setServices] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
 
   const queryQ = searchParams.get('q') || '';
   const queryCategory = searchParams.get('category') || 'all';
   const queryRoom = searchParams.get('room') || 'all';
   const querySort = searchParams.get('sort') || 'recommended';
 
-  useEffect(() => {
-    async function fetchServices() {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const params = new URLSearchParams();
-        if (queryQ) params.append('q', queryQ);
-        if (queryCategory && queryCategory !== 'all') params.append('category', queryCategory);
-        if (queryRoom && queryRoom !== 'all') params.append('room', queryRoom);
-        if (querySort) params.append('sort', querySort);
+  const params = new URLSearchParams();
+  if (queryQ) params.append('q', queryQ);
+  if (queryCategory !== 'all') params.append('category', queryCategory);
+  if (queryRoom !== 'all') params.append('room', queryRoom);
+  params.append('sort', querySort);
 
-        const endpoint = `/services${params.toString() ? `?${params.toString()}` : ''}`;
-        const res = await apiRequest(endpoint);
-        setServices(res?.data || []);
-      } catch (err) {
-        setError(err.message || 'Failed to fetch services list');
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    fetchServices();
-  }, [queryQ, queryCategory, queryRoom, querySort]);
+  const { data: services, error, isLoading, retry } = useApiData(`/services?${params}`, []);
 
   const updateSearchParam = (key, value) => {
     const next = new URLSearchParams(searchParams);
@@ -80,8 +60,8 @@ export function ServicesListPage() {
         <ServiceGrid
           services={services}
           isLoading={isLoading && services.length === 0}
-          error={error}
-          onRetry={() => window.location.reload()}
+          error={error && (error.message || 'Failed to fetch services list')}
+          onRetry={retry}
           emptyTitle={queryQ ? `No services match "${queryQ}"` : 'No services found'}
           emptyDescription={
             queryQ
