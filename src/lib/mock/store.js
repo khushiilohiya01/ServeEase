@@ -101,10 +101,18 @@ function repairSavedBooking(booking) {
   return { ...booking, payment: booking.status === 'cancelled' ? cancelPayment(payment) : payment };
 }
 
+// Everyone with addresses has exactly one default. If it's missing, their oldest address becomes it.
+function withOneDefault(addresses) {
+  const defaults = {};
+  for (const a of addresses) if (a.is_default) defaults[a.user_id] ??= a;
+  for (const a of addresses) defaults[a.user_id] ??= a;
+  return addresses.map((a) => ({ ...a, is_default: defaults[a.user_id] === a }));
+}
+
 export class MockStore {
   constructor() {
     this.users = load(KEYS.users, SEED_USERS);
-    this.addresses = load(KEYS.addresses, SEED_ADDRESSES);
+    this.addresses = withOneDefault(load(KEYS.addresses, SEED_ADDRESSES));
     this.bookings = load(KEYS.bookings, SEED_BOOKINGS).map(repairSavedBooking);
 
     const sessionUserId = localStorage.getItem(KEYS.sessionUserId);
@@ -233,13 +241,14 @@ export class MockStore {
     if (index === -1) throw new ApiError('Address not found', 404);
     if (patch.is_default) this.clearDefaultAddress(user.id);
     this.addresses[index] = { ...this.addresses[index], ...patch };
+    this.addresses = withOneDefault(this.addresses);
     save(KEYS.addresses, this.addresses);
     return this.addresses[index];
   }
 
   deleteAddress(id) {
     const user = this.requireUser();
-    this.addresses = this.addresses.filter((a) => !(sameId(a.id, id) && a.user_id === user.id));
+    this.addresses = withOneDefault(this.addresses.filter((a) => !(sameId(a.id, id) && a.user_id === user.id)));
     save(KEYS.addresses, this.addresses);
     return null;
   }
