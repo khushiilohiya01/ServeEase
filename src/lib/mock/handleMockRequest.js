@@ -29,8 +29,8 @@ const ROUTES = [
   ['GET', /^\/bookings\/([^/]+)$/, ({ params: [id] }) => store.getBooking(id)],
   ['PATCH', /^\/bookings\/([^/]+)$/, ({ params: [id], body }) => store.updateBooking(id, body)],
 
-  ['POST', /^\/payments\/checkout-session$/, ({ body }) => store.createCheckoutSession(body.booking_id, body.payment_method)],
-  ['POST', /^\/payments\/confirm$/, ({ body }) => store.confirmPayment(body.booking_id, body)],
+  ['POST', /^\/payments\/checkout-session$/, ({ body }) => store.createCheckoutSession(body.booking_id)],
+  ['POST', /^\/payments\/confirm$/, ({ body }) => store.confirmPayment(body.booking_id, body.order_id)],
   ['POST', /^\/payments\/pay-after-service$/, ({ body }) => store.confirmPayAfterService(body.booking_id)],
   ['GET', /^\/payments$/, () => store.listPayments()],
   ['GET', /^\/payments\/([^/]+)$/, ({ params: [id] }) => store.getPayment(id)],

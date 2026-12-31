@@ -58,22 +58,14 @@ export function CheckoutPage() {
         return;
       }
 
-      await apiRequest('/payments/checkout-session', {
+      const { data: order } = await apiRequest('/payments/checkout-session', {
         method: 'POST',
-        body: JSON.stringify({
-          booking_id: booking.id,
-          payment_method: paymentMethod,
-        }),
+        body: JSON.stringify({ booking_id: booking.id }),
       });
 
       await apiRequest('/payments/confirm', {
         method: 'POST',
-        body: JSON.stringify({
-          booking_id: booking.id,
-          provider: 'stripe_sandbox_demo',
-          order_id: `ord_${Date.now()}`,
-          payment_id: `pay_${Date.now()}`,
-        }),
+        body: JSON.stringify({ booking_id: booking.id, order_id: order.order_id }),
       });
 
       toast.success('Demo payment recorded. Your booking is confirmed.');

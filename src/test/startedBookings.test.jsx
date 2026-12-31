@@ -14,7 +14,8 @@ let apiRequest;
 const send = (method, path, body) => apiRequest(path, { method, body: JSON.stringify(body) });
 const getBooking = async (id) => structuredClone((await apiRequest(`/bookings/${id}`)).data);
 const update = (id, fields) => send('PATCH', `/bookings/${id}`, fields);
-const pay = (id) => send('POST', '/payments/confirm', { booking_id: id });
+const startPayment = (id) => send('POST', '/payments/checkout-session', { booking_id: id });
+const confirmPayment = (id, order_id) => send('POST', '/payments/confirm', { booking_id: id, order_id });
 const click = async (name) => fireEvent.click(await screen.findByRole('button', { name }));
 const button = (name) => screen.queryByRole('button', { name });
 
@@ -107,13 +108,14 @@ describe('a confirmed booking whose slot has started', () => {
 describe('a pending booking whose slot has started', () => {
   it('cannot be paid or confirmed until it is rescheduled', async () => {
     const id = await book();
+    const { order_id } = (await startPayment(id)).data;
     startSlot();
-    await expectRefused(id, () => send('POST', '/payments/checkout-session', { booking_id: id }), NO_PAYMENT);
-    await expectRefused(id, () => pay(id), NO_PAYMENT);
+    await expectRefused(id, () => startPayment(id), NO_PAYMENT);
+    await expectRefused(id, () => confirmPayment(id, order_id), NO_PAYMENT);
     await expectRefused(id, () => send('POST', '/payments/pay-after-service', { booking_id: id }), NO_PAYMENT);
 
     await update(id, { scheduled_at: NEXT_WEEK });
-    await pay(id);
+    await confirmPayment(id, order_id);
     expect((await getBooking(id)).status).toBe('confirmed');
   });
 

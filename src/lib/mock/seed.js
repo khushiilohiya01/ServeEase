@@ -86,7 +86,7 @@ export const SEED_BOOKINGS = [
     payment: {
       id: 501,
       booking_id: 'SE-26K701',
-      provider: 'upi_online_pay',
+      provider: 'simulated_card',
       provider_order_id: 'ord_98234',
       provider_payment_id: 'pay_8374291',
       amount: 4248,
@@ -115,7 +115,7 @@ export const SEED_BOOKINGS = [
     payment: {
       id: 502,
       booking_id: 'SE-26K702',
-      provider: 'upi_online_pay',
+      provider: 'simulated_card',
       provider_order_id: 'ord_77192',
       provider_payment_id: 'pay_6628190',
       amount: 184,

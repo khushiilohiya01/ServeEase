@@ -316,18 +316,20 @@ export class MockStore {
     }
   }
 
-  createCheckoutSession(bookingId, paymentMethod = 'card') {
+  // asking again for the same unpaid booking gives the same order
+  createCheckoutSession(bookingId) {
     const booking = this.getPayableBooking(bookingId);
     if (booking.payment.status === 'succeeded') throw new ApiError('This booking is already paid.', 409);
     this.requireOnlineTotal(booking);
+    if (!booking.payment.provider_order_id) {
+      booking.payment = { ...booking.payment, provider_order_id: `ord_${Date.now()}`, updated_at: now() };
+      save(KEYS.bookings, this.bookings);
+    }
     return {
-      session_id: `cs_test_${Date.now()}`,
       booking_id: booking.id,
+      order_id: booking.payment.provider_order_id,
       amount: booking.total_amount,
       currency: 'INR',
-      provider: 'online_payment',
-      client_secret: `pi_test_${Date.now()}_secret_${Math.random().toString(36).substring(7)}`,
-      payment_method: paymentMethod,
     };
   }
 
@@ -343,18 +345,19 @@ export class MockStore {
     return booking;
   }
 
-  confirmPayment(bookingId, { provider, order_id, payment_id } = {}) {
+  confirmPayment(bookingId, orderId) {
     const booking = this.getPayableBooking(bookingId);
+    this.requireOnlineTotal(booking);
+    if (!orderId || orderId !== booking.payment.provider_order_id) {
+      throw new ApiError("This payment doesn't match your booking. Please try again.", 409);
+    }
     // paying again returns the first payment
     if (booking.payment.status === 'succeeded') return { booking, payment: booking.payment };
-    this.requireOnlineTotal(booking);
 
     const payment = {
       ...booking.payment,
-      provider: provider || 'online_payment',
-      provider_order_id: order_id || `ord_${Date.now()}`,
-      provider_payment_id: payment_id || `pay_${Date.now()}`,
-      amount: booking.total_amount,
+      provider: 'simulated_card',
+      provider_payment_id: `pay_${Date.now()}`,
       status: 'succeeded',
       paid_at: now(),
       updated_at: now(),

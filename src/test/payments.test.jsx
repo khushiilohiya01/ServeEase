@@ -16,7 +16,9 @@ const getBooking = async (id) => (await apiRequest(`/bookings/${id}`)).data;
 const book = async (fields) => (await send('POST', '/bookings', {
   service_id: 'tap-leaking', address_id: 1, scheduled_at: slotInDays(7), ...fields,
 })).data;
-const payOnline = (id, payment_id = 'pay_1') => send('POST', '/payments/confirm', { booking_id: id, payment_id });
+const startPayment = async (id) => (await send('POST', '/payments/checkout-session', { booking_id: id })).data;
+const confirmPayment = (id, order_id) => send('POST', '/payments/confirm', { booking_id: id, order_id });
+const payOnline = async (id) => confirmPayment(id, (await startPayment(id)).order_id);
 const payAfter = (id) => send('POST', '/payments/pay-after-service', { booking_id: id });
 const setStatus = (id, status) => send('PATCH', `/bookings/${id}`, { status });
 const click = async (name) => fireEvent.click(await screen.findByRole('button', { name }));
@@ -32,7 +34,11 @@ beforeEach(async () => {
   await send('POST', '/auth/login', { email: 'rahul.sharma@example.com', password: 'demopassword' });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 async function openPage(path) {
   const { AuthProvider } = await import('../context/AuthContext');
@@ -123,7 +129,7 @@ describe('cancelled and completed bookings', () => {
     const id = await getFinishedBooking(status);
     const message = `This booking is ${status}, so it can't be paid.`;
     await expect(send('POST', '/payments/checkout-session', { booking_id: id })).rejects.toThrow(message);
-    await expect(payOnline(id)).rejects.toThrow(message);
+    await expect(confirmPayment(id, 'ord_1')).rejects.toThrow(message);
     await expect(payAfter(id)).rejects.toThrow(message);
     expect((await getBooking(id)).status).toBe(status);
   });
@@ -156,13 +162,80 @@ describe('cancelled and completed bookings', () => {
   });
 });
 
+describe('payment details', () => {
+  it('are never sent by the checkout page, only the booking and the order it was given', async () => {
+    const booking = await book();
+    const sent = [];
+    vi.stubEnv('VITE_API_BASE_URL', 'https://api.example');
+    vi.stubGlobal('fetch', vi.fn(async (url, { method = 'GET', body }) => {
+      const path = url.replace('https://api.example', '');
+      if (method === 'POST') sent.push([path, JSON.parse(body)]);
+      const data = {
+        '/auth/me': { id: 1, full_name: 'Rahul Sharma' },
+        [`/bookings/${booking.id}`]: sent.length ? { ...booking, status: 'confirmed' } : booking,
+        '/payments/checkout-session': { booking_id: booking.id, order_id: 'ord_from_server' },
+      }[path];
+      return new Response(JSON.stringify({ data: data ?? null }));
+    }));
+    await restartApp();
+    await openPage(`/checkout/${booking.id}`);
+    await click(/confirm & authorize/i);
+    await screen.findByText(/you're all booked/i);
+    expect(sent).toEqual([
+      ['/payments/checkout-session', { booking_id: booking.id }],
+      ['/payments/confirm', { booking_id: booking.id, order_id: 'ord_from_server' }],
+    ]);
+  });
+
+  it('are created by the store, whatever the request says', async () => {
+    const { id } = await book();
+    const { order_id, ...session } = await startPayment(id);
+    expect(session).toEqual({ booking_id: id, amount: 184, currency: 'INR' });
+    const { data } = await send('POST', '/payments/confirm', {
+      booking_id: id, order_id, provider: 'my_bank', payment_id: 'pay_mine', amount: 1,
+    });
+    expect(data.payment).toMatchObject({ provider: 'simulated_card', provider_order_id: order_id, amount: 184, status: 'succeeded' });
+    expect(data.payment.provider_payment_id).toMatch(/^pay_/);
+    expect(data.payment.provider_payment_id).not.toBe('pay_mine');
+  });
+
+  it('keep the same order until the booking is paid', async () => {
+    const { id } = await book();
+    const first = await startPayment(id);
+    await new Promise((resolve) => setTimeout(resolve, 5)); // ids come from the clock
+    expect(await startPayment(id)).toEqual(first);
+    await restartApp(); // reloading the page keeps it too
+    expect(await startPayment(id)).toEqual(first);
+  });
+
+  it.each([undefined, null, 'ord_wrong'])('are refused for the order %s', async (order_id) => {
+    const { id } = await book();
+    const refused = { status: 409, message: "This payment doesn't match your booking. Please try again." };
+    await expect(confirmPayment(id, order_id)).rejects.toMatchObject(refused); // before any order exists
+    await startPayment(id);
+    await expect(confirmPayment(id, order_id)).rejects.toMatchObject(refused);
+    expect(await getBooking(id)).toMatchObject({ status: 'pending', payment: { status: 'pending' } });
+  });
+
+  it('show a simulated card on the booking and payments pages', async () => {
+    const { id } = await book();
+    await payOnline(id);
+    await openPage(`/bookings/${id}`);
+    expect(await screen.findByText('simulated card')).toBeInTheDocument();
+    cleanup();
+    await openPage('/payments');
+    expect(await screen.findAllByText('simulated card')).toHaveLength(3); // and the two demo payments
+  });
+});
+
 describe('paying twice', () => {
   it('keeps the first payment', async () => {
     const { id } = await book();
-    const { data: first } = await payOnline(id, 'pay_first');
-    const { data: second } = await payOnline(id, 'pay_second');
+    const { order_id } = await startPayment(id);
+    const { data: first } = await confirmPayment(id, order_id);
+    await new Promise((resolve) => setTimeout(resolve, 5)); // ids come from the clock
+    const { data: second } = await confirmPayment(id, order_id);
     expect(second.payment).toEqual(first.payment);
-    expect(second.payment.provider_payment_id).toBe('pay_first');
 
     const { data: payments } = await apiRequest('/payments');
     expect(payments.filter((p) => p.booking_id === id)).toHaveLength(1);
@@ -237,10 +310,10 @@ describe('unpaid bookings', () => {
     expect(screen.queryByText(/paid$/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/^pay_/)).not.toBeInTheDocument();
 
-    await payOnline(id, 'pay_real');
+    const { payment } = (await payOnline(id)).data;
     cleanup();
     await openPage(`/bookings/${id}`);
-    expect(await screen.findByText('pay_real')).toBeInTheDocument();
+    expect(await screen.findByText(payment.provider_payment_id)).toBeInTheDocument();
     expect(screen.getByText('Total Paid')).toBeInTheDocument();
     expect(screen.queryByText('Amount due')).not.toBeInTheDocument();
   });
