@@ -1,4 +1,4 @@
-import { TAX_RATE, PLATFORM_FEE } from './constants';
+import { TAX_RATE, PLATFORM_FEE } from './constants.js';
 
 // Everything is rounded to whole rupees, same as what we display.
 export function priceBreakdown(subtotal) {

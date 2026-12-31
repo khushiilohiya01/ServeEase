@@ -1,4 +1,4 @@
-import { hasStarted } from './bookings';
+import { hasStarted } from './bookings.js';
 
 // Why a booking can't be paid or confirmed, or null if it can. The store and pages both use this.
 export function getPaymentBlock(booking, now) {
