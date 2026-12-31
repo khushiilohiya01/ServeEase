@@ -1,6 +1,6 @@
 // Each setting turns its text into a value, or into null if it isn't usable
-const SETTINGS = {
-  PORT: (text) => (/^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= 65535 ? Number(text) : null),
+const APP_SETTINGS = {
+  PORT: parsePort,
   // one or more website addresses, separated by commas
   CORS_ORIGIN: (text) => {
     const origins = text.split(',').map((origin) => origin.trim());
@@ -8,18 +8,48 @@ const SETTINGS = {
   },
 };
 
+const DATABASE_SETTINGS = {
+  DB_HOST: (text) => text || null,
+  DB_PORT: parsePort,
+  DB_NAME: (text) => text || null,
+  DB_USER: (text) => text || null,
+  DB_PASSWORD: (text) => text || null,
+};
+
+function parsePort(text) {
+  return /^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= 65535 ? Number(text) : null;
+}
+
 // 'https://example.com' is an origin, but '*' and 'https://example.com/path' are not
 function isOrigin(text) {
   return /^https?:\/\//.test(text) && URL.canParse(text) && new URL(text).origin === text;
 }
 
 // Throws an error that names the bad settings but never shows their values
-export function readConfig(env) {
+function readSettings(settings, env) {
   const values = {};
-  for (const [name, parse] of Object.entries(SETTINGS)) values[name] = parse(env[name] ?? '');
+  for (const [name, parse] of Object.entries(settings)) values[name] = parse(env[name] ?? '');
 
   const bad = Object.keys(values).filter((name) => values[name] === null);
   if (bad.length) throw new Error(`Missing or invalid settings: ${bad.join(', ')}`);
+  return values;
+}
 
-  return { port: values.PORT, corsOrigins: values.CORS_ORIGIN };
+const toDatabaseConfig = (values) => ({
+  host: values.DB_HOST,
+  port: values.DB_PORT,
+  database: values.DB_NAME,
+  user: values.DB_USER,
+  password: values.DB_PASSWORD,
+});
+
+// Everything the server needs
+export function readConfig(env) {
+  const values = readSettings({ ...APP_SETTINGS, ...DATABASE_SETTINGS }, env);
+  return { port: values.PORT, corsOrigins: values.CORS_ORIGIN, database: toDatabaseConfig(values) };
+}
+
+// Only the database part, for scripts and tests that don't start the server
+export function readDatabaseConfig(env) {
+  return toDatabaseConfig(readSettings(DATABASE_SETTINGS, env));
 }
