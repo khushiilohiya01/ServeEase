@@ -6,9 +6,8 @@ coverage
 *.log
 npm-debug.log*
 
-.env
-.env.*.local
-.env.local
+.env*
+!.env.example
 
 .DS_Store
 .vscode/*

@@ -35,6 +35,7 @@ export default defineConfig({
     },
   },
   test: {
+    include: ['src/**/*.test.{js,jsx}'], // server/ runs its own tests
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',

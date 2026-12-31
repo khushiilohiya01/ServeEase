@@ -8,6 +8,7 @@ export default defineConfig([
   globalIgnores(['dist']),
   {
     files: ['**/*.{js,jsx}'],
+    ignores: ['server/**'],
     extends: [
       js.configs.recommended,
       reactHooks.configs.flat.recommended,
@@ -28,5 +29,10 @@ export default defineConfig([
     // the router config and context files (provider + hook) don't need fast refresh
     files: ['src/app/router.jsx', 'src/context/**/*.jsx'],
     rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
+    files: ['server/**/*.js'],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.node },
   },
 ])
