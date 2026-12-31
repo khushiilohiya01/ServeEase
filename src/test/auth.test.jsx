@@ -138,7 +138,6 @@ describe('checking the session when the app opens', () => {
 
   beforeEach(async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.test');
-    vi.stubEnv('VITE_ENABLE_MOCK_FALLBACK', 'false');
     vi.stubGlobal('fetch', vi.fn());
     localStorage.setItem('serveease_token', 'saved-token');
     await restartApp();

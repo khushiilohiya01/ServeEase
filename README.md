@@ -45,10 +45,9 @@ npm run lint       # eslint
 
 ## Environment
 
-Copy `.env.example` to `.env`. Both values are optional:
+Copy `.env.example` to `.env`. The one value is optional:
 
-- `VITE_API_BASE_URL`: base URL of a real API. Leave it empty to use the mock store.
-- `VITE_ENABLE_MOCK_FALLBACK`: if `true`, requests fall back to the mock store when the API can't be reached. It's off by default, so a broken API shows an error instead of quietly using fake data.
+- `VITE_API_BASE_URL`: base URL of a real API. Leave it empty to use the mock store. If it's set, only the API is used, so a broken API shows an error instead of quietly using fake data.
 
 ## Project layout
 

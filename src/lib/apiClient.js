@@ -3,9 +3,6 @@ import { getAuthToken } from './authToken';
 import { handleMockRequest } from './mock/handleMockRequest';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
-// only fall back to local data when a real API is down if explicitly asked to,
-// otherwise users could end up "booking" against fake data without knowing
-const ALLOW_MOCK_FALLBACK = import.meta.env.VITE_ENABLE_MOCK_FALLBACK === 'true';
 
 // Every endpoint responds with { data }, whether it comes from the real API or the mock store.
 export async function apiRequest(endpoint, options = {}) {
@@ -25,7 +22,6 @@ export async function apiRequest(endpoint, options = {}) {
       },
     });
   } catch {
-    if (ALLOW_MOCK_FALLBACK) return handleMockRequest(endpoint, options);
     throw new ApiError('Unable to connect to the API service. Please verify your network connection.', 503);
   }
 
