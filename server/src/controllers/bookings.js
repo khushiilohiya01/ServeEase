@@ -1,10 +1,14 @@
 import { createHash } from 'node:crypto';
-import { ApiError, getService, getSlotError, normalizeBhk, normalizeQuantity, priceItems } from '../catalogue.js';
+import {
+  ApiError, getPaymentStatusAfterCancel, getService, getSlotError, getUpdateBlock, normalizeBhk, normalizeQuantity, priceItems,
+} from '../catalogue.js';
 import { withTransaction } from '../db.js';
 import { checkId } from '../middleware/checkId.js';
 import { signInError } from '../middleware/requireAuth.js';
 import { addAddress, findAddress } from '../queries/addresses.js';
-import { findBooking, findRequest, insertBooking, listBookings } from '../queries/bookings.js';
+import {
+  cancelBooking, findBooking, findRequest, insertBooking, listBookings, lockBooking, rescheduleBooking,
+} from '../queries/bookings.js';
 import { findUser, lockUser } from '../queries/users.js';
 
 const notFound = () => new ApiError('Booking not found', 404);
@@ -67,5 +71,28 @@ export function bookingsController({ pool }) {
     res.status(status).json({ data: booking });
   }
 
-  return { checkId: checkId(notFound), list, show, create };
+  // Cancels or reschedules
+  async function update(req, res) {
+    const { id } = req.params;
+    const changes = req.valid.body;
+
+    const booking = await withTransaction(pool, async (connection) => {
+      // read after locking, so its status can't change before we are done
+      if (!(await lockBooking(connection, req.userId, id))) throw notFound();
+      const current = await findBooking(connection, req.userId, id);
+      const block = getUpdateBlock(current, changes, new Date());
+      if (block) throw new ApiError(block, 409);
+
+      if (changes.status) {
+        await cancelBooking(connection, req.userId, id, getPaymentStatusAfterCancel(current.payment.status));
+      } else {
+        checkSlot(changes.scheduled_at);
+        await rescheduleBooking(connection, req.userId, id, changes.scheduled_at);
+      }
+      return findBooking(connection, req.userId, id);
+    });
+    res.json({ data: booking });
+  }
+
+  return { checkId: checkId(notFound), list, show, create, update };
 }

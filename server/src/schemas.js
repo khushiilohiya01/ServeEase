@@ -87,6 +87,7 @@ const SIZE_MESSAGE = 'Please choose a size';
 const QUANTITY_MESSAGE = 'Quantity must be a whole number from 1 to 10,000';
 const CART_MESSAGE = 'Please book 1 to 30 services at a time';
 const ADDRESS_MESSAGE = 'Please choose a service address';
+const TIME_MESSAGE = 'Please choose a valid date and time.';
 const NOTES_MESSAGE = 'Notes must be 1,000 characters or fewer';
 
 const serviceId = z.string(SERVICE_MESSAGE).min(1, SERVICE_MESSAGE).max(40, SERVICE_MESSAGE);
@@ -104,7 +105,7 @@ export const bookingBody = z
     cart_items: z.array(z.strictObject({ serviceId, bhk, quantity }), CART_MESSAGE).min(1, CART_MESSAGE).max(30, CART_MESSAGE).optional(),
     address_id: z.int(ADDRESS_MESSAGE).positive(ADDRESS_MESSAGE).optional(),
     custom_address: addressBody.optional(),
-    scheduled_at: z.string('Please choose a valid date and time.'),
+    scheduled_at: z.string(TIME_MESSAGE),
     notes: z.string(NOTES_MESSAGE).trim().max(1000, NOTES_MESSAGE).default(''),
     payment_method: z.enum(['online', 'pay_after_service'], 'Please choose how to pay'),
   })
@@ -122,3 +123,14 @@ export const bookingBody = z
     ...rest,
     items: cart_items ?? [{ serviceId: service_id, bhk, quantity }],
   }));
+
+export const bookingChanges = z
+  .strictObject({
+    status: z.literal('cancelled', 'A booking can only be cancelled or rescheduled'),
+    scheduled_at: z.string(TIME_MESSAGE),
+  })
+  .partial()
+  .refine((body) => Object.keys(body).length === 1, {
+    message: 'Please send either status or scheduled_at',
+    when: ({ issues }) => issues.length === 0, // an unknown field already has its own message
+  });

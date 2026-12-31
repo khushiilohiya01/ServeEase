@@ -50,6 +50,23 @@ export async function findBooking(db, userId, id) {
   return booking;
 }
 
+// Makes other changes to this booking wait until the transaction ends. Call it first in the
+// transaction, then read the booking. Returns false if the user has no such booking.
+export async function lockBooking(connection, userId, id) {
+  const [rows] = await connection.execute('SELECT id FROM bookings WHERE id = ? AND user_id = ? FOR UPDATE', [id, userId]);
+  return rows.length > 0;
+}
+
+export async function rescheduleBooking(connection, userId, id, scheduledAt) {
+  await connection.execute('UPDATE bookings SET scheduled_at = ? WHERE id = ? AND user_id = ?', [new Date(scheduledAt), id, userId]);
+}
+
+// Must run in a transaction that has locked the booking
+export async function cancelBooking(connection, userId, id, paymentStatus) {
+  await connection.execute("UPDATE bookings SET status = 'cancelled' WHERE id = ? AND user_id = ?", [id, userId]);
+  await connection.execute('UPDATE payments SET status = ? WHERE booking_id = ?', [paymentStatus, id]);
+}
+
 // The booking made by an earlier try of the same request. The hash shows what that try asked for.
 export async function findRequest(connection, userId, requestId) {
   const [[request]] = await connection.execute(

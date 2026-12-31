@@ -1,5 +1,5 @@
 import { getService, priceItems, searchServices } from '../catalogue';
-import { getChangeBlock } from '../bookings';
+import { getPaymentStatusAfterCancel, getUpdateBlock } from '../bookings';
 import { canPayOnline, getPaymentBlock } from '../payments';
 import { getSlotError } from '../slots';
 import { ApiError } from '../apiError';
@@ -41,15 +41,6 @@ function toPublicUser(user) {
   return publicUser;
 }
 
-// Status changes a customer may ask for, which is only cancelling.
-// Bookings are confirmed by the payment methods below.
-const STATUS_CHANGES = {
-  pending: ['cancelled'],
-  confirmed: ['cancelled'],
-};
-
-const RESCHEDULABLE = ['pending', 'confirmed'];
-
 function checkNewTime(value) {
   const slotError = getSlotError(value);
   if (slotError) throw new ApiError(slotError, 400);
@@ -69,10 +60,10 @@ function pendingPayment(booking) {
   };
 }
 
-// Cancelling gives back money that was paid. The refund is simulated.
+// The refund is simulated
 function cancelPayment(payment) {
-  const status = { succeeded: 'refunded', pending: 'cancelled' }[payment.status];
-  return status ? { ...payment, status, updated_at: now() } : payment;
+  const status = getPaymentStatusAfterCancel(payment.status);
+  return status === payment.status ? payment : { ...payment, status, updated_at: now() };
 }
 
 // bookings saved by older versions could have no payment, or a cancelled booking still marked as paid
@@ -292,23 +283,16 @@ export class MockStore {
 
   updateBooking(id, { status, scheduled_at, notes }) {
     const booking = this.getBooking(id);
-    const isStatusChange = status && status !== booking.status;
     const isReschedule = scheduled_at !== undefined;
 
     // check everything first, so a rejected request changes nothing
-    if (isStatusChange && !STATUS_CHANGES[booking.status]?.includes(status)) {
-      throw new ApiError(`A ${booking.status} booking can't be changed to ${status}.`, 409);
-    }
-    if (isReschedule && !RESCHEDULABLE.includes(booking.status)) {
-      throw new ApiError(`This booking is ${booking.status}, so it can't be rescheduled.`, 409);
-    }
-    const block = (isStatusChange || isReschedule) && getChangeBlock(booking, new Date());
+    const block = getUpdateBlock(booking, { status, scheduled_at }, new Date());
     if (block) throw new ApiError(block, 409);
     if (isReschedule) checkNewTime(scheduled_at);
 
-    if (isStatusChange) {
+    if (status === 'cancelled') {
       booking.status = status;
-      if (status === 'cancelled') booking.payment = cancelPayment(booking.payment);
+      booking.payment = cancelPayment(booking.payment);
     }
     if (isReschedule) booking.scheduled_at = scheduled_at;
     if (typeof notes === 'string') booking.notes = notes;

@@ -434,3 +434,154 @@ describe('a request that is sent again', () => {
     expect(await countRows()).toEqual({ addresses: 3, bookings: 1, booking_items: 1, payments: 1 });
   });
 });
+
+describe('PATCH /bookings/:id', () => {
+  const patch = (user, id, body) => send(user, 'patch', `/bookings/${id}`, body);
+  const cancel = (user, id) => patch(user, id, { status: 'cancelled' });
+  const setSlot = (id, slot) => db.pool.query('UPDATE bookings SET scheduled_at = ? WHERE id = ?', [new Date(slot), id]);
+  const setStatus = (id, status) => db.pool.query('UPDATE bookings SET status = ? WHERE id = ?', [status, id]);
+  const markPaid = (id) =>
+    db.pool.query("UPDATE payments SET status = 'succeeded', provider = 'simulated_card', paid_at = ? WHERE booking_id = ?", [new Date(), id]);
+
+  // refused with this status, and the booking is as it was
+  async function expectUnchanged(id, body, status, message = expect.any(String)) {
+    const before = (await show(rahul, id)).body;
+    const res = await patch(rahul, id, body);
+    expect(res.status).toBe(status);
+    expect(res.body.message).toEqual(message);
+    expect((await show(rahul, id)).body).toEqual(before);
+    return res;
+  }
+
+  it.each(['online', 'pay_after_service'])('moves a booking to another slot (%s)', async (payment_method) => {
+    const { data: before } = (await book(rahul, { payment_method })).body;
+    const scheduled_at = slotInDays(90, 5);
+    const res = await patch(rahul, before.id, { scheduled_at });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ data: { ...before, scheduled_at } });
+    expect((await show(rahul, before.id)).body).toEqual(res.body);
+  });
+
+  it('cancels a booking that was not paid, and its payment', async () => {
+    for (const payment_method of ['online', 'pay_after_service']) {
+      const { data: before } = (await book(rahul, { payment_method })).body;
+      const res = await cancel(rahul, before.id);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ data: { ...before, status: 'cancelled', payment: { ...before.payment, status: 'cancelled' } } });
+      expect((await show(rahul, before.id)).body).toEqual(res.body);
+    }
+  });
+
+  it('refunds a booking that was paid, and leaves other bookings alone', async () => {
+    const other = await bookId(rahul);
+    const id = await bookId(rahul);
+    await markPaid(id);
+    await markPaid(other);
+    expect((await cancel(rahul, id)).body.data).toMatchObject({ status: 'cancelled', payment: { status: 'refunded', amount: 184, paid_at: ISO_TIME } });
+    expect((await show(rahul, other)).body.data).toMatchObject({ status: 'confirmed', payment: { status: 'succeeded' } });
+  });
+
+  it('cancelling twice changes nothing more', async () => {
+    const id = await bookId(rahul);
+    await markPaid(id);
+    const first = await cancel(rahul, id);
+    const second = await cancel(rahul, id);
+    expect(second.status).toBe(200);
+    expect(second.body).toEqual(first.body);
+  });
+
+  it('is refused for a booking that is over', async () => {
+    const id = await bookId(rahul);
+    await setStatus(id, 'completed');
+    await expectUnchanged(id, { status: 'cancelled' }, 409, "A completed booking can't be changed to cancelled.");
+    await expectUnchanged(id, { scheduled_at: slotInDays(3) }, 409, "This booking is completed, so it can't be rescheduled.");
+    await setStatus(id, 'cancelled');
+    await expectUnchanged(id, { scheduled_at: slotInDays(3) }, 409, "This booking is cancelled, so it can't be rescheduled.");
+  });
+
+  it('is refused once a confirmed visit has started', async () => {
+    const id = await bookId(rahul);
+    await setSlot(id, slotInDays(-1));
+    const message = "This visit's slot has already started, so it can't be cancelled or rescheduled.";
+    await expectUnchanged(id, { status: 'cancelled' }, 409, message);
+    await expectUnchanged(id, { scheduled_at: slotInDays(3) }, 409, message);
+  });
+
+  it('still works for a pending booking whose slot has started', async () => {
+    const id = await bookId(rahul, { payment_method: 'online' });
+    await setSlot(id, slotInDays(-1));
+    expect((await patch(rahul, id, { scheduled_at: slotInDays(3) })).status).toBe(200);
+    await setSlot(id, slotInDays(-1));
+    expect((await cancel(rahul, id)).status).toBe(200);
+  });
+
+  it.each([
+    [slotInDays(-1), 'That time has already passed. Please choose a later one.'],
+    [slotInDays(91), 'Please choose a date within the next 90 days.'],
+    [slotInDays(2).replace('04:30', '05:00'), 'Please choose one of the arrival slots.'],
+    ['tomorrow', 'Please choose a valid date and time.'],
+    [null, 'Please choose a valid date and time.'],
+  ])('is refused for the time %s', async (scheduled_at, message) => {
+    await expectUnchanged(await bookId(rahul), { scheduled_at }, 400, message);
+  });
+
+  it.each([
+    ['request', {}], ['request', { status: 'cancelled', scheduled_at: slotInDays(3) }],
+    ['status', { status: 'confirmed' }], ['status', { status: 'completed' }], ['status', { status: null }],
+    ['notes', { status: 'cancelled', notes: 'x' }], ['total_amount', { scheduled_at: slotInDays(3), total_amount: 1 }], ['user_id', { user_id: 1 }],
+  ])('needs exactly one change it knows: %s in %j', async (field, body) => {
+    const res = await expectUnchanged(await bookId(rahul), body, 400);
+    expect(Object.keys(res.body.errors)).toEqual([field]);
+  });
+
+  it("can't reach another user's booking, a missing one, or go without a login", async () => {
+    const id = await bookId(priya);
+    const before = (await show(priya, id)).body;
+    for (const body of [{ status: 'cancelled' }, { scheduled_at: slotInDays(3) }]) {
+      for (const bad of [id, id + 1000, `${id}abc`, 'SE-26K701']) expectNotFound(await patch(rahul, bad, body));
+      expect((await patch(null, id, body)).status).toBe(401);
+    }
+    expect((await show(priya, id)).body).toEqual(before);
+  });
+
+  it('cancels nothing when the payment cannot be changed', async () => {
+    const id = await bookId(rahul);
+    await markPaid(id);
+    const countChanges = failOnChange(2);
+    await expectUnchanged(id, { status: 'cancelled' }, 500);
+    expect(countChanges()).toBe(2); // so the booking was changed first
+  });
+
+  it.each([1, 2, 3, 4])('cancelling and rescheduling at the same moment leaves a cancelled booking (round %i)', async (round) => {
+    const { data: before } = (await book(rahul)).body;
+    const scheduled_at = slotInDays(5);
+    const requests = [() => cancel(rahul, before.id), () => patch(rahul, before.id, { scheduled_at })];
+    const res = await Promise.all((round % 2 ? requests : requests.reverse()).map((start) => start()));
+    const [cancelled, moved] = round % 2 ? res : res.reverse();
+    expect(cancelled.status).toBe(200);
+    expect([200, 409]).toContain(moved.status);
+    expect((await show(rahul, before.id)).body.data).toMatchObject({
+      status: 'cancelled', payment: { status: 'cancelled' }, scheduled_at: moved.status === 200 ? scheduled_at : before.scheduled_at,
+    });
+  });
+
+  // the same, but with the order fixed: the reschedule arrives while a cancel is not finished yet
+  it('rescheduling waits for a cancel that is still running, then is refused', async () => {
+    const { data: before } = (await book(rahul)).body;
+    const other = await db.pool.getConnection();
+    try {
+      await other.beginTransaction();
+      await other.query("UPDATE bookings SET status = 'cancelled' WHERE id = ?", [before.id]);
+      let isDone = false;
+      const moving = patch(rahul, before.id, { scheduled_at: slotInDays(5) }).then((res) => { isDone = true; return res; });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(isDone).toBe(false);
+      await other.commit();
+      expect((await moving).status).toBe(409);
+    } finally {
+      await other.rollback();
+      other.release();
+    }
+    expect((await show(rahul, before.id)).body.data).toMatchObject({ status: 'cancelled', scheduled_at: before.scheduled_at });
+  });
+});
