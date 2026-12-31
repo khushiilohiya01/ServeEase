@@ -116,9 +116,7 @@ If one is missing or wrong, the API doesn't start and prints its name, never its
 
 ## Tests
 
-Empty `VITE_API_BASE_URL` in `.env` first. The frontend tests are written for the mock. With an address set, they fail and send their requests to that API, which could write to your database.
-
-Then, in the main folder:
+In the main folder:
 
 ```bash
 npm test

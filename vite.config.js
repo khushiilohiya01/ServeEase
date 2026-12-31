@@ -39,6 +39,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',
+    env: { VITE_API_BASE_URL: '' }, // always the mock, whatever .env or the shell says
     testTimeout: 15000, // page tests can take over 5 seconds on slow computers
   },
 })
