@@ -22,6 +22,7 @@ import { TIME_SLOTS, PAYMENT_PROMISE, GUARANTEE_PROMISE } from '../../lib/consta
 import { formatCurrency } from '../../lib/formatters';
 import { canPayOnline } from '../../lib/payments';
 import { formatSelection } from '../../data/servicesData';
+import { SlotTimeNote } from '../../components/booking/SlotTimeNote';
 import { firstOpenSlot, isSlotInPast, slotToISO, toDateKey } from '../../lib/dates';
 import toast from 'react-hot-toast';
 
@@ -296,6 +297,7 @@ export function CartCheckoutPage() {
                     </button>
                   ))}
                 </div>
+                <SlotTimeNote />
               </div>
 
               <div>

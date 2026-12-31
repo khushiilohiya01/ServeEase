@@ -1,16 +1,15 @@
-// Dates are handled as local YYYY-MM-DD keys. toISOString() is UTC, which
-// shifts the day for anyone not on UTC (in IST, before 5:30am it gives yesterday).
+// Visits happen in India, so days and slots are always in Indian time, wherever the
+// visitor is. Days are YYYY-MM-DD keys. Saved times are ISO timestamps in UTC.
 
-const pad = (n) => String(n).padStart(2, '0');
+export const INDIA_TIME_ZONE = 'Asia/Kolkata';
+const INDIA_OFFSET_MS = 5.5 * 60 * 60 * 1000; // +05:30 all year, India doesn't change its clocks
 
 export function toDateKey(date = new Date()) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return new Date(date.getTime() + INDIA_OFFSET_MS).toISOString().slice(0, 10);
 }
 
 export function addDays(date, days) {
-  const d = new Date(date);
-  d.setDate(d.getDate() + days);
-  return d;
+  return new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
 }
 
 // "02:00 PM - 04:00 PM" -> { hours: 14, minutes: 0 }
@@ -26,7 +25,7 @@ export function slotToDate(dateKey, slot) {
   const start = parseSlotStart(slot);
   const [y, m, d] = (dateKey || '').split('-').map(Number);
   if (!start || !y || !m || !d) return null;
-  return new Date(y, m - 1, d, start.hours, start.minutes);
+  return new Date(Date.UTC(y, m - 1, d, start.hours, start.minutes) - INDIA_OFFSET_MS);
 }
 
 export function slotToISO(dateKey, slot) {

@@ -102,7 +102,7 @@ export const SEED_BOOKINGS = [
     service: findService('tap-leaking'),
     address_id: 1,
     address_snapshot: SEED_ADDRESSES[0],
-    scheduled_at: '2026-09-24T14:00:00Z',
+    scheduled_at: '2026-09-24T08:30:00Z',
     status: 'completed',
     subtotal: 129,
     discount_amount: 0,
@@ -111,7 +111,7 @@ export const SEED_BOOKINGS = [
     total_amount: 184,
     notes: 'Kitchen sink tap is leaking.',
     created_at: '2026-09-22T11:20:00Z',
-    updated_at: '2026-09-24T15:45:00Z',
+    updated_at: '2026-09-24T10:15:00Z',
     payment: {
       id: 502,
       booking_id: 'SE-26K702',

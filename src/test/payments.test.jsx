@@ -287,7 +287,7 @@ describe('booking success page', () => {
 });
 
 describe('checkout page', () => {
-  it('shows the appointment in local time', async () => {
+  it('shows the appointment in Indian time', async () => {
     const scheduled_at = slotToISO('2099-01-01', '02:00 PM - 04:00 PM');
     const { id } = await book({ scheduled_at });
     await openPage(`/checkout/${id}`);

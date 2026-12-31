@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { Calendar as CalendarIcon, Clock } from 'lucide-react';
 import { TIME_SLOTS } from '../../lib/constants';
-import { addDays, isSlotInPast, toDateKey } from '../../lib/dates';
+import { INDIA_TIME_ZONE, addDays, isSlotInPast, toDateKey } from '../../lib/dates';
+import { SlotTimeNote } from './SlotTimeNote';
 
 export function DateSlotPicker({
   selectedDate,
@@ -15,9 +16,9 @@ export function DateSlotPicker({
     for (let i = 0; i < 14; i++) {
       const d = addDays(today, i);
       const iso = toDateKey(d);
-      const dayName = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short' });
-      const monthName = d.toLocaleDateString('en-US', { month: 'short' });
-      const dayNumber = d.getDate();
+      const dayName = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short', timeZone: INDIA_TIME_ZONE });
+      const monthName = d.toLocaleDateString('en-US', { month: 'short', timeZone: INDIA_TIME_ZONE });
+      const dayNumber = Number(iso.slice(-2));
       list.push({ iso, dayName, monthName, dayNumber });
     }
     return list;
@@ -87,6 +88,7 @@ export function DateSlotPicker({
             );
           })}
         </div>
+        <SlotTimeNote />
       </div>
     </div>
   );

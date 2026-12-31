@@ -1,3 +1,5 @@
+import { INDIA_TIME_ZONE } from './dates';
+
 export function formatCurrency(amount, currency = 'INR') {
   const num = typeof amount === 'number' ? amount : parseFloat(amount) || 0;
   return new Intl.NumberFormat('en-IN', {
@@ -13,6 +15,7 @@ export function formatDate(dateString) {
     const d = new Date(dateString);
     if (isNaN(d.getTime())) return dateString;
     return new Intl.DateTimeFormat('en-IN', {
+      timeZone: INDIA_TIME_ZONE,
       month: 'short',
       day: 'numeric',
       year: 'numeric',
@@ -28,6 +31,7 @@ export function formatDateTime(dateString) {
     const d = new Date(dateString);
     if (isNaN(d.getTime())) return dateString;
     return new Intl.DateTimeFormat('en-IN', {
+      timeZone: INDIA_TIME_ZONE,
       month: 'short',
       day: 'numeric',
       year: 'numeric',

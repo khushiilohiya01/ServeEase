@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { addDays } from '../lib/dates';
 
-const TODAY = new Date(2027, 5, 15, 9, 0);
+const TODAY = new Date('2027-06-15T09:00:00+05:30');
 
 let apiRequest;
 
@@ -61,7 +61,7 @@ describe('upcoming bookings on the dashboard', () => {
 describe('the demo booking', () => {
   it('is three days away, and was booked and paid for before today', async () => {
     const { data: booking } = await apiRequest('/bookings/SE-26K701');
-    expect(new Date(booking.scheduled_at)).toEqual(new Date(2027, 5, 18, 10, 0));
+    expect(new Date(booking.scheduled_at)).toEqual(new Date('2027-06-18T10:00:00+05:30'));
 
     const bookedAt = new Date(booking.created_at);
     const paidAt = new Date(booking.payment.created_at);
