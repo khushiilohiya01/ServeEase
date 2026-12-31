@@ -4,7 +4,7 @@ import { withTransaction } from '../db.js';
 import { checkId } from '../middleware/checkId.js';
 import { signInError } from '../middleware/requireAuth.js';
 import { addAddress, findAddress } from '../queries/addresses.js';
-import { findBooking, insertBooking, listBookings } from '../queries/bookings.js';
+import { findBooking, findRequest, insertBooking, listBookings } from '../queries/bookings.js';
 import { findUser, lockUser } from '../queries/users.js';
 
 const notFound = () => new ApiError('Booking not found', 404);
@@ -35,13 +35,22 @@ export function bookingsController({ pool }) {
     res.json({ data: booking });
   }
 
-  // The new address, booking, items and payment are all saved, or none of them are
+  // The new address, booking, items and payment are all saved, or none of them are.
+  // Sending the same request again returns the first booking.
   async function create(req, res) {
     const { request_id, ...choice } = req.valid.body;
     const request_hash = createHash('sha256').update(JSON.stringify(choice)).digest('hex');
 
-    const booking = await withTransaction(pool, async (connection) => {
+    const { status, booking } = await withTransaction(pool, async (connection) => {
       if (!(await lockUser(connection, req.userId))) throw signInError(); // the account was deleted
+
+      // Before every other check, as the slot may have started or the address gone since the first try.
+      // Two tries at once can't both miss it, because the second one waits for the lock.
+      const first = await findRequest(connection, req.userId, request_id);
+      if (first && first.request_hash !== request_hash) {
+        throw new ApiError('A booking was already made from this page. Check My Bookings.', 409);
+      }
+      if (first) return { status: 200, booking: await findBooking(connection, req.userId, first.id) };
 
       choice.items.forEach(checkItem);
       checkSlot(choice.scheduled_at);
@@ -53,9 +62,9 @@ export function bookingsController({ pool }) {
       const id = await insertBooking(connection, req.userId, {
         ...choice, request_id, request_hash, address, prices: priceItems(choice.items),
       });
-      return findBooking(connection, req.userId, id);
+      return { status: 201, booking: await findBooking(connection, req.userId, id) };
     });
-    res.status(201).json({ data: booking });
+    res.status(status).json({ data: booking });
   }
 
   return { checkId: checkId(notFound), list, show, create };

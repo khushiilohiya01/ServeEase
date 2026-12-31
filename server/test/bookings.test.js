@@ -348,3 +348,89 @@ describe('bookings at the same moment', () => {
     expect(addresses.filter((a) => a.is_default)).toHaveLength(1);
   });
 });
+
+describe('a request that is sent again', () => {
+  const again = (user, body) => send(user, 'post', '/bookings', body);
+  const sameAsFirst = (res, first) => {
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(first.body);
+  };
+
+  it.each([
+    ['a saved address', {}],
+    ['a new address', { address_id: undefined, custom_address: OFFICE }],
+    ['a cart', { ...withoutTap, ...CART, payment_method: 'online' }],
+  ])('returns the first booking, with %s', async (_name, changes) => {
+    const body = bookingBody(rahul, changes);
+    const first = await again(rahul, body);
+    expect(first.status).toBe(201);
+    const before = await countRows();
+    sameAsFirst(await again(rahul, body), first);
+    expect(await countRows()).toEqual(before);
+  });
+
+  it('compares what was asked for, not how it was written', async () => {
+    const body = bookingBody(rahul, { ...withoutTap, ...CART, address_id: undefined, custom_address: OFFICE });
+    const first = await again(rahul, body);
+    const backwards = (value) => {
+      if (Array.isArray(value)) return value.map(backwards); // the order of the services stays
+      if (value === null || typeof value !== 'object') return value;
+      return Object.fromEntries(Object.entries(value).reverse().map(([key, inner]) => [key, backwards(inner)]));
+    };
+    sameAsFirst(await again(rahul, backwards(body)), first);
+    sameAsFirst(await again(rahul, { ...body, notes: '  ' }), first);
+    sameAsFirst(await again(rahul, { ...body, notes: undefined }), first);
+  });
+
+  it('still works after the slot has started and the address is deleted', async () => {
+    const body = bookingBody(rahul);
+    const first = await again(rahul, body);
+    await send(rahul, 'delete', `/addresses/${rahul.address.id}`);
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(slotInDays(3)) });
+    try {
+      const later = { ...rahul, token: createToken(rahul.id, SECRET) };
+      expect((await book(later, { scheduled_at: body.scheduled_at })).status).toBe(400); // too late for a new one
+      sameAsFirst(await again(later, body), first);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ['service', { service_id: 'fan-repair' }], ['quantity', { service_id: 'sofa-cleaning', quantity: 6 }],
+    ['slot', { scheduled_at: slotInDays(3) }], ['notes', { notes: 'Ring twice' }],
+    ['payment method', { payment_method: 'online' }], ['address', { address_id: undefined, custom_address: OFFICE }],
+    // refused as already used, before anything else is checked
+    ['slot, to one that has passed', { scheduled_at: slotInDays(-1) }],
+  ])('gets 409 with a different %s', async (_name, changes) => {
+    const body = bookingBody(rahul, { service_id: 'sofa-cleaning', quantity: 5 });
+    await again(rahul, body);
+    await expectRefused(() => again(rahul, { ...body, ...changes }), 409, 'A booking was already made from this page. Check My Bookings.');
+  });
+
+  it('can be used after it was refused', async () => {
+    const body = bookingBody(rahul);
+    await expectRefused(() => again(rahul, { ...body, bhk: '2BHK' }), 400);
+    await expectRefused(() => again(rahul, { ...body, scheduled_at: slotInDays(-1) }), 400);
+    await expectRefused(() => again(rahul, { ...body, address_id: priya.address.id }), 404);
+    failOnChange(3); // the payment, when the booking and its items are in
+    await expectRefused(() => again(rahul, body), 500);
+    expect((await again(rahul, body)).status).toBe(201);
+  });
+
+  it("never returns another user's booking", async () => {
+    const first = await book(priya);
+    const { request_id } = (await db.pool.query('SELECT request_id FROM bookings'))[0][0];
+    const res = await book(rahul, { request_id });
+    expect(res.status).toBe(201);
+    expect(res.body.data.id).not.toBe(first.body.data.id);
+  });
+
+  it.each([1, 2, 3])('books once when several arrive at the same moment (round %i)', async () => {
+    const body = bookingBody(rahul, { address_id: undefined, custom_address: OFFICE });
+    const res = await Promise.all(Array.from({ length: 4 }, () => again(rahul, body)));
+    expect(res.map((r) => r.status).sort()).toEqual([200, 200, 200, 201]);
+    expect(new Set(res.map((r) => r.body.data.id)).size).toBe(1);
+    expect(await countRows()).toEqual({ addresses: 3, bookings: 1, booking_items: 1, payments: 1 });
+  });
+});

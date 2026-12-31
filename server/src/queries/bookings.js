@@ -50,6 +50,14 @@ export async function findBooking(db, userId, id) {
   return booking;
 }
 
+// The booking made by an earlier try of the same request. The hash shows what that try asked for.
+export async function findRequest(connection, userId, requestId) {
+  const [[request]] = await connection.execute(
+    'SELECT id, request_hash FROM bookings WHERE user_id = ? AND request_id = ?', [userId, requestId]
+  );
+  return request;
+}
+
 // Must run in a transaction, as it saves to three tables. prices comes from priceItems.
 export async function insertBooking(connection, userId, booking) {
   const { request_id, request_hash, scheduled_at, address, notes, payment_method, prices } = booking;
