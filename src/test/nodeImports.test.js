@@ -7,7 +7,9 @@ import { it, expect } from 'vitest';
 // files the API server will import too, so they must work without Vite, a browser or npm packages
 const SHARED_FILES = [
   'src/data/servicesData.js',
+  'src/lib/apiError.js',
   'src/lib/bookings.js',
+  'src/lib/catalogue.js',
   'src/lib/constants.js',
   'src/lib/dates.js',
   'src/lib/payments.js',

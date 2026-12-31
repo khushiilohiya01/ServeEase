@@ -1,5 +1,4 @@
-import { SERVICES, getServiceNumericPrice, normalizeBhk, normalizeQuantity } from '../../data/servicesData';
-import { priceBreakdown } from '../pricing';
+import { getService, priceItems, searchServices } from '../catalogue';
 import { getChangeBlock } from '../bookings';
 import { canPayOnline, getPaymentBlock } from '../payments';
 import { ApiError } from '../apiError';
@@ -40,22 +39,6 @@ function toPublicUser(user) {
   delete publicUser.password;
   return publicUser;
 }
-
-function matchesQuery(service, query) {
-  const fields = [service.name, service.description, service.category, ...service.symptoms, ...service.includes]
-    .map((text) => text.toLowerCase());
-  if (fields.some((text) => text.includes(query))) return true;
-  // "ac not cooling" should still match a symptom written as "not cooling"
-  if (service.symptoms.some((symptom) => query.includes(symptom.toLowerCase()))) return true;
-  return query.split(' ').every((token) => fields.some((text) => text.includes(token)));
-}
-
-const SORTERS = {
-  price_asc: (a, b) => getServiceNumericPrice(a) - getServiceNumericPrice(b),
-  price_desc: (a, b) => getServiceNumericPrice(b) - getServiceNumericPrice(a),
-  popular: (a, b) => Number(b.popular) - Number(a.popular),
-  duration_asc: (a, b) => a.durationMins - b.durationMins,
-};
 
 // Status changes a customer may ask for, which is only cancelling.
 // Bookings are confirmed by the payment methods below.
@@ -190,22 +173,12 @@ export class MockStore {
 
   // services
 
-  listServices({ q, category, room, sort } = {}) {
-    let list = [...SERVICES];
-    if (category && category !== 'all') list = list.filter((s) => s.category === category);
-    if (room && room !== 'all') list = list.filter((s) => s.rooms.includes(room));
-
-    const query = q?.trim().toLowerCase().replace(/\s+/g, ' ');
-    if (query) list = list.filter((s) => matchesQuery(s, query));
-
-    if (SORTERS[sort]) list.sort(SORTERS[sort]);
-    return list;
+  listServices(filters) {
+    return searchServices(filters);
   }
 
   getService(id) {
-    const service = SERVICES.find((s) => s.id === id);
-    if (!service) throw new ApiError('Service not found', 404);
-    return service;
+    return getService(id);
   }
 
   // addresses
@@ -267,22 +240,8 @@ export class MockStore {
     if (!address && custom_address?.line1) address = this.addAddress(custom_address);
     if (!address) throw new ApiError('Please choose a service address', 400);
 
-    // price comes from the catalogue, never from what the client sends
-    const lines = (cart_items?.length ? cart_items : [{ serviceId, bhk, quantity }]).map((item) => {
-      const itemService = this.getService(item.serviceId);
-      const itemBhk = normalizeBhk(itemService.pricing, item.bhk);
-      const itemQuantity = normalizeQuantity(itemService.pricing, item.quantity);
-      return {
-        serviceId: itemService.id,
-        name: itemService.name,
-        pricing: itemService.pricing,
-        bhk: itemBhk,
-        quantity: itemQuantity,
-        price: getServiceNumericPrice(itemService, itemBhk, itemQuantity),
-      };
-    });
-    const itemsSubtotal = lines.reduce((sum, item) => sum + item.price, 0);
-    const { subtotal, tax, platformFee, total } = priceBreakdown(itemsSubtotal);
+    const items = cart_items?.length ? cart_items : [{ serviceId, bhk, quantity }];
+    const { lines, subtotal, tax, platformFee, total } = priceItems(items);
 
     const booking = {
       id: Date.now(),
