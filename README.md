@@ -6,17 +6,17 @@ A booking site for home services in India: AC repair, cleaning, plumbing, electr
 
 **Demo login:** `rahul.sharma@example.com` / `demopassword`
 
-There's no backend yet. A small mock store in `src/lib/mock/` stands in for it, so the whole flow works in the browser. Users, addresses and bookings (with their payments) are saved to `localStorage`, along with the login token, cart and chosen area. The service catalogue isn't saved there; it comes from `src/data/servicesData.js`. Every page goes through `apiRequest()`, so a real API can be plugged in later through `VITE_API_BASE_URL`, as long as it follows the same endpoints as the mock store.
+There's no backend yet. A small mock store in `src/lib/mock/` stands in for it, so the whole flow works in the browser. Users, addresses and bookings (with their payments) are saved to `localStorage`, along with the login token, cart and chosen area. The service catalogue isn't saved there; it comes from `src/data/servicesData.js`. The home page, services menu and cart read that file directly. Everything else goes through `apiRequest()`, so a real API can be plugged in later through `VITE_API_BASE_URL`, as long as it follows the same endpoints as the mock store.
 
 ## Features
 
 - Search services by name or by the problem you have ("ac not cooling", "tap leaking"), filter by category or room, sort by price, "Most Popular" or duration
 - A 2BHK flat cutaway on the home page where you click a room to see the services for it
-- Detects your area from your location and fills in your real address when booking (reverse geocoding with OpenStreetMap)
+- Finds your area, or fills in your address, from your location when you click a location button (reverse geocoding with OpenStreetMap)
 - Cart, with per-BHK pricing for things like cleaning and painting, and a cart bar that follows you while you browse
 - 3-step booking: pick a date and a 2-hour slot, choose an address (saved, new, or from your location), then review
 - Checkout with a fake card payment, or pay after the service
-- Dashboard, bookings list, reschedule and cancel, saved addresses, payment history
+- Dashboard, bookings list, reschedule and cancel (a confirmed visit only until its slot starts), saved addresses, payment history
 - Protected pages that send you back to where you were after you log in
 - Page transitions and scroll animations with Framer Motion, and an automatic reload if a page fails to load after a new deploy
 
@@ -67,7 +67,7 @@ Prices are the service price plus 5% GST and a ₹49 platform fee (see `src/lib/
 
 ## Stack
 
-React 19, React Router 7 (pages are lazy loaded), Tailwind CSS 4, Framer Motion, Lenis, lucide-react and react-hot-toast. Tests use Vitest and Testing Library.
+React 19, React Router 7 (pages are lazy loaded), Tailwind CSS 4, Framer Motion, Lenis, Zod, lucide-react and react-hot-toast. Tests use Vitest and Testing Library.
 
 ## Deploying
 
