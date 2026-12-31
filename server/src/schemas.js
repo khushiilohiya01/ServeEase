@@ -77,3 +77,48 @@ export const addressChanges = z
     message: 'Please send something to change',
     when: ({ issues }) => issues.length === 0, // an unknown field already has its own message
   });
+
+export const bookingsQuery = z.strictObject({
+  status: z.enum(['pending', 'confirmed', 'completed', 'cancelled'], 'Unknown booking status').optional(),
+});
+
+const SERVICE_MESSAGE = 'Please choose a service to book';
+const SIZE_MESSAGE = 'Please choose a size';
+const QUANTITY_MESSAGE = 'Quantity must be a whole number from 1 to 10,000';
+const CART_MESSAGE = 'Please book 1 to 30 services at a time';
+const ADDRESS_MESSAGE = 'Please choose a service address';
+const NOTES_MESSAGE = 'Notes must be 1,000 characters or fewer';
+
+const serviceId = z.string(SERVICE_MESSAGE).min(1, SERVICE_MESSAGE).max(40, SERVICE_MESSAGE);
+const bhk = z.string(SIZE_MESSAGE).max(10, SIZE_MESSAGE).nullable(); // null for services without sizes
+const quantity = z.int(QUANTITY_MESSAGE).min(1, QUANTITY_MESSAGE).max(10_000, QUANTITY_MESSAGE);
+
+// Whether the service has this size, and the slot and address can be used, is checked while
+// booking. A repeated request must still get its first booking after those have changed.
+export const bookingBody = z
+  .strictObject({
+    request_id: z.uuid('request_id must be a UUID'),
+    service_id: serviceId.optional(),
+    bhk: bhk.optional(),
+    quantity: quantity.optional(),
+    cart_items: z.array(z.strictObject({ serviceId, bhk, quantity }), CART_MESSAGE).min(1, CART_MESSAGE).max(30, CART_MESSAGE).optional(),
+    address_id: z.int(ADDRESS_MESSAGE).positive(ADDRESS_MESSAGE).optional(),
+    custom_address: addressBody.optional(),
+    scheduled_at: z.string('Please choose a valid date and time.'),
+    notes: z.string(NOTES_MESSAGE).trim().max(1000, NOTES_MESSAGE).default(''),
+    payment_method: z.enum(['online', 'pay_after_service'], 'Please choose how to pay'),
+  })
+  .refine((body) => (body.service_id === undefined) !== (body.cart_items === undefined), {
+    path: ['service_id'], message: SERVICE_MESSAGE,
+  })
+  .refine((body) => [body.bhk, body.quantity].every((value) => (value === undefined) === (body.service_id === undefined)), {
+    path: ['quantity'], message: 'Please send a size and quantity with service_id, or inside cart_items',
+  })
+  .refine((body) => (body.address_id === undefined) !== (body.custom_address === undefined), {
+    path: ['address_id'], message: ADDRESS_MESSAGE,
+  })
+  // one service or many, the rest of the code only sees a list
+  .transform(({ service_id, bhk, quantity, cart_items, ...rest }) => ({
+    ...rest,
+    items: cart_items ?? [{ serviceId: service_id, bhk, quantity }],
+  }));

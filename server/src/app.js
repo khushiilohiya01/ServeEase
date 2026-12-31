@@ -5,6 +5,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { requestLog } from './middleware/requestLog.js';
 import { addressesRouter } from './routes/addresses.js';
 import { authRouter } from './routes/auth.js';
+import { bookingsRouter } from './routes/bookings.js';
 import { servicesRouter } from './routes/services.js';
 
 // Builds the app without starting it, so tests can use it directly
@@ -26,6 +27,7 @@ export function createApp({ corsOrigins, jwtSecret, pool, trustProxy = 0 }) {
   app.use('/auth', authRouter({ pool, jwtSecret }));
   app.use('/services', servicesRouter);
   app.use('/addresses', addressesRouter({ pool, jwtSecret }));
+  app.use('/bookings', bookingsRouter({ pool, jwtSecret }));
 
   app.use((req, res) => res.status(404).json({ message: 'Not found', errors: null }));
   app.use(errorHandler);

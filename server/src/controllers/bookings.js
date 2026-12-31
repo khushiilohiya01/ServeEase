@@ -1,0 +1,62 @@
+import { createHash } from 'node:crypto';
+import { ApiError, getService, getSlotError, normalizeBhk, normalizeQuantity, priceItems } from '../catalogue.js';
+import { withTransaction } from '../db.js';
+import { checkId } from '../middleware/checkId.js';
+import { signInError } from '../middleware/requireAuth.js';
+import { addAddress, findAddress } from '../queries/addresses.js';
+import { findBooking, insertBooking, listBookings } from '../queries/bookings.js';
+import { findUser, lockUser } from '../queries/users.js';
+
+const notFound = () => new ApiError('Booking not found', 404);
+
+// The shared price rules turn a wrong size or quantity into one the service has.
+// Nobody should pay for something they didn't choose, so refuse it here instead.
+function checkItem({ serviceId, bhk, quantity }) {
+  const { name, pricing } = getService(serviceId);
+  if (bhk !== normalizeBhk(pricing, bhk)) throw new ApiError(`${name} can't be booked for that size.`, 400);
+  if (quantity !== normalizeQuantity(pricing, quantity)) throw new ApiError(`${name} can't be booked in that quantity.`, 400);
+}
+
+function checkSlot(scheduledAt) {
+  const slotError = getSlotError(scheduledAt);
+  if (slotError) throw new ApiError(slotError, 400);
+}
+
+export function bookingsController({ pool }) {
+  async function list(req, res) {
+    const bookings = await listBookings(pool, req.userId, req.valid.query.status);
+    if (!bookings.length && !(await findUser(pool, req.userId))) throw signInError(); // the account was deleted
+    res.json({ data: bookings });
+  }
+
+  async function show(req, res) {
+    const booking = await findBooking(pool, req.userId, req.params.id);
+    if (!booking) throw notFound();
+    res.json({ data: booking });
+  }
+
+  // The new address, booking, items and payment are all saved, or none of them are
+  async function create(req, res) {
+    const { request_id, ...choice } = req.valid.body;
+    const request_hash = createHash('sha256').update(JSON.stringify(choice)).digest('hex');
+
+    const booking = await withTransaction(pool, async (connection) => {
+      if (!(await lockUser(connection, req.userId))) throw signInError(); // the account was deleted
+
+      choice.items.forEach(checkItem);
+      checkSlot(choice.scheduled_at);
+      const address = choice.custom_address
+        ? await addAddress(connection, req.userId, choice.custom_address)
+        : await findAddress(connection, req.userId, choice.address_id);
+      if (!address) throw new ApiError('Address not found', 404);
+
+      const id = await insertBooking(connection, req.userId, {
+        ...choice, request_id, request_hash, address, prices: priceItems(choice.items),
+      });
+      return findBooking(connection, req.userId, id);
+    });
+    res.status(201).json({ data: booking });
+  }
+
+  return { checkId: checkId(notFound), list, show, create };
+}

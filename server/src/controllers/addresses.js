@@ -1,5 +1,6 @@
 import { ApiError } from '../catalogue.js';
 import { withTransaction } from '../db.js';
+import { checkId } from '../middleware/checkId.js';
 import { signInError } from '../middleware/requireAuth.js';
 import { addAddress, deleteAddress, listAddresses, updateAddress } from '../queries/addresses.js';
 import { findUser, lockUser } from '../queries/users.js';
@@ -12,12 +13,6 @@ export function addressesController({ pool }) {
     if (!(await lockUser(connection, userId))) throw signInError(); // the account was deleted
     return change(connection);
   });
-
-  // Runs for every path with an :id. MySQL would read '5abc' as 5, so only whole numbers are allowed.
-  function checkId(req, res, next, id) {
-    if (!/^[1-9]\d*$/.test(id)) throw notFound();
-    next();
-  }
 
   async function list(req, res) {
     const addresses = await listAddresses(pool, req.userId);
@@ -43,5 +38,5 @@ export function addressesController({ pool }) {
     res.json({ data: null });
   }
 
-  return { checkId, list, create, update, remove };
+  return { checkId: checkId(notFound), list, create, update, remove };
 }
