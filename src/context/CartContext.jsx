@@ -140,6 +140,15 @@ export function CartProvider({ children }) {
     );
   };
 
+  const updateQuantity = (cartItemId, newQuantity) => {
+    const found = items.find((i) => i.cartItemId === cartItemId);
+    if (!found) return;
+    const quantity = normalizeQuantity(found.pricing, newQuantity);
+    const price = getServiceNumericPrice(found, found.bhk, quantity);
+    setItems((prev) => prev.map((i) => (i.cartItemId === cartItemId ? { ...i, quantity, price } : i)));
+    toast.success(`Updated '${found.name}' in your cart`);
+  };
+
   const clearCart = () => {
     setItems([]);
   };
@@ -162,6 +171,7 @@ export function CartProvider({ children }) {
     removeFromCart,
     isInCart,
     updateBhk,
+    updateQuantity,
     clearCart,
   };
 

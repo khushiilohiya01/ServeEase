@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SERVICES, getServiceNumericPrice } from '../data/servicesData';
+
+const savedCart = () => JSON.parse(localStorage.getItem('serveease_guest_cart'));
+const click = async (name) => fireEvent.click(await screen.findByRole('button', { name }));
 
 function saveCart(...choices) {
   localStorage.setItem('serveease_guest_cart', JSON.stringify(choices.map(({ id, bhk = null, quantity = 1 }) => {
@@ -30,6 +33,7 @@ async function openPage(path) {
   const { CartProvider } = await import('../context/CartContext');
   const { CartPage } = await import('../features/cart/CartPage');
   const { CartCheckoutPage } = await import('../features/checkout/CartCheckoutPage');
+  const { ServiceDetailPage } = await import('../features/services/ServiceDetailPage');
   render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
@@ -37,6 +41,7 @@ async function openPage(path) {
           <Routes>
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CartCheckoutPage />} />
+            <Route path="/services/:serviceId" element={<ServiceDetailPage />} />
           </Routes>
         </CartProvider>
       </AuthProvider>
@@ -55,5 +60,50 @@ describe.each([['cart', '/cart'], ['cart checkout', '/checkout']])('the %s', (_n
     expect(await screen.findByText('5 seats')).toBeInTheDocument();
     expect(screen.getByText('40 sq ft')).toBeInTheDocument();
     expect(screen.getAllByText(/3BHK/)).toHaveLength(1);
+  });
+});
+
+describe('the cart button on a service page', () => {
+  const IN_CART = { name: 'In cart, view cart' };
+
+  it('adds the service once, then leads to the cart', async () => {
+    await openPage('/services/tap-leaking');
+    await click('Add to Cart');
+    expect(savedCart()).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /cart/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', IN_CART));
+    expect(await screen.findByText('Your Service Cart (1)')).toBeInTheDocument();
+  });
+
+  it('updates the quantity and price of the item already in the cart', async () => {
+    saveCart({ id: 'tap-leaking' }, { id: 'sofa-cleaning', quantity: 3 });
+    await openPage('/services/sofa-cleaning');
+    expect(await screen.findByRole('link', IN_CART)).toHaveAttribute('href', '/cart');
+
+    await click('Increase quantity');
+    expect(screen.queryByRole('link', IN_CART)).not.toBeInTheDocument();
+    await click('Update cart');
+    expect(savedCart()).toMatchObject([
+      { serviceId: 'tap-leaking', quantity: 1, price: 129 },
+      { cartItemId: 'sofa-cleaning-null', quantity: 4, price: 996 },
+    ]);
+    expect(screen.getByRole('link', IN_CART)).toBeInTheDocument();
+  });
+
+  it('keeps the minimum charge when a quantity is updated', async () => {
+    saveCart({ id: 'carpet-cleaning', quantity: 50 });
+    await openPage('/services/carpet-cleaning');
+    await click('Decrease quantity');
+    await click('Update cart');
+    expect(savedCart()).toMatchObject([{ quantity: 19, price: 599 }]);
+  });
+
+  it('adds another flat size as its own item', async () => {
+    saveCart({ id: 'full-home-cleaning', bhk: '2BHK' });
+    await openPage('/services/full-home-cleaning');
+    expect(await screen.findByRole('link', IN_CART)).toBeInTheDocument();
+    await click('3BHK');
+    await click('Add to Cart');
+    expect(savedCart()).toMatchObject([{ bhk: '2BHK', price: 3999 }, { bhk: '3BHK', price: 4999 }]);
   });
 });

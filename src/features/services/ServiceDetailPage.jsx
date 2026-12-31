@@ -7,7 +7,6 @@ import {
   ArrowRight,
   ChevronLeft,
   ShoppingBag,
-  Check,
   Plus,
   Minus,
   Info,
@@ -27,23 +26,10 @@ import { ServiceSpotIllustration } from '../../components/illustrations/ServiceS
 export function ServiceDetailPage() {
   const { serviceId } = useParams();
   const navigate = useNavigate();
-  const { addToCart, items, selectedBhk, setSelectedBhk } = useCart();
+  const { addToCart, updateQuantity, items, selectedBhk, setSelectedBhk } = useCart();
   const { data: service, error, isLoading, retry } = useApiData(`/services/${serviceId}`);
-  const [isAdded, setIsAdded] = useState(false);
   const [chosenQuantity, setChosenQuantity] = useState(null);
   const unitQuantity = normalizeQuantity(service?.pricing, chosenQuantity);
-
-  const handleAddToCart = () => {
-    if (!service) return;
-    addToCart(service, {
-      bhk: selectedBhk,
-      quantity: unitQuantity,
-    });
-    setIsAdded(true);
-    setTimeout(() => setIsAdded(false), 2200);
-  };
-
-  const isInCart = service ? items.some((i) => i.serviceId === service.id) : false;
 
   if (isLoading) {
     return (
@@ -92,6 +78,15 @@ export function ServiceDetailPage() {
   const inclusions = service.includes;
   const pricing = service.pricing;
   const bhk = normalizeBhk(pricing, selectedBhk);
+  // another flat size of the same service is a separate item
+  const cartItem = items.find((i) => i.serviceId === service.id && i.bhk === bhk);
+  const cartButtonClass =
+    'w-full py-3 px-4 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer';
+
+  const handleCartClick = () => {
+    if (cartItem) updateQuantity(cartItem.cartItemId, unitQuantity);
+    else addToCart(service, { bhk, quantity: unitQuantity });
+  };
 
   return (
     <div className="container-custom py-8 sm:py-12">
@@ -321,32 +316,21 @@ export function ServiceDetailPage() {
                   </Button>
                 </Link>
 
-                <button
-                  type="button"
-                  onClick={handleAddToCart}
-                  className={`w-full py-3 px-4 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                    isAdded || isInCart
-                      ? 'bg-[#E8EDE7] border-[#173D32] text-[#173D32]'
-                      : 'bg-white border-[#DDE4DB] text-[#191E1B] hover:bg-[#F7F8F4]'
-                  }`}
-                >
-                  {isAdded ? (
-                    <>
-                      <Check className="w-4 h-4 text-[#367A55]" />
-                      <span>Added to Cart!</span>
-                    </>
-                  ) : isInCart ? (
-                    <>
-                      <ShoppingBag className="w-4 h-4 text-[#173D32]" />
-                      <span>In Cart • Add Another</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingBag className="w-4 h-4" />
-                      <span>Add to Cart</span>
-                    </>
-                  )}
-                </button>
+                {cartItem?.quantity === unitQuantity ? (
+                  <Link to="/cart" className={`${cartButtonClass} bg-[#E8EDE7] border-[#173D32] text-[#173D32]`}>
+                    <ShoppingBag className="w-4 h-4" />
+                    <span>In cart, view cart</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleCartClick}
+                    className={`${cartButtonClass} bg-white border-[#DDE4DB] text-[#191E1B] hover:bg-[#F7F8F4]`}
+                  >
+                    <ShoppingBag className="w-4 h-4" />
+                    <span>{cartItem ? 'Update cart' : 'Add to Cart'}</span>
+                  </button>
+                )}
               </div>
 
               <div className="text-center">
