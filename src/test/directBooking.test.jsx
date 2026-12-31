@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { SERVICES } from '../data/servicesData';
+import { slotInDays } from './slotInDays';
 
 const findService = (id) => SERVICES.find((s) => s.id === id);
 
@@ -162,7 +163,7 @@ describe('mock store price', () => {
       method: 'POST',
       body: JSON.stringify({
         service_id: 'full-home-cleaning', address_id: 1, bhk: '3BHK', quantity: 50, price: 1, subtotal: 1, total_amount: 1,
-        scheduled_at: '2099-01-01T10:00:00.000Z',
+        scheduled_at: slotInDays(7),
       }),
     });
     expect(data).toMatchObject({ bhk: '3BHK', quantity: 1, subtotal: 4999, total_amount: 5298 });

@@ -14,6 +14,7 @@ const SHARED_FILES = [
   'src/lib/dates.js',
   'src/lib/payments.js',
   'src/lib/pricing.js',
+  'src/lib/slots.js',
 ];
 
 it('plain Node can load every shared file', () => {

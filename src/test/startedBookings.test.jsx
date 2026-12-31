@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { addDays } from '../lib/dates';
 
-const TODAY = new Date(2027, 5, 15, 9, 0);
+const TODAY = new Date('2027-06-15T10:00:00+05:30');
 const TOMORROW = addDays(TODAY, 1).toISOString();
 const NEXT_WEEK = addDays(TODAY, 7).toISOString();
 const NO_CHANGES = "This visit's slot has already started, so it can't be cancelled or rescheduled.";

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { slotInDays } from './slotInDays';
 
 let apiRequest;
 let MockStore;
@@ -134,7 +135,7 @@ describe('payments', () => {
 describe('a page for one booking or service', () => {
   const newBooking = async () => {
     const { data } = await send('POST', '/bookings', {
-      service_id: 'tap-leaking', address_id: 1, scheduled_at: '2099-01-01T10:00:00.000Z',
+      service_id: 'tap-leaking', address_id: 1, scheduled_at: slotInDays(7),
     });
     return data.id;
   };

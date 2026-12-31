@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import toast from 'react-hot-toast';
 import { MemoryRouter } from 'react-router-dom';
 import { SERVICES, getServiceNumericPrice } from '../data/servicesData';
+import { slotInDays } from './slotInDays';
 
 const findService = (id) => SERVICES.find((s) => s.id === id);
 
@@ -50,7 +51,7 @@ async function bookCart() {
   const { data } = await apiRequest('/bookings', {
     method: 'POST',
     body: JSON.stringify({
-      address_id: 1, scheduled_at: '2099-01-01T10:00:00.000Z', cart_items: savedCart(), subtotal: 1, total_amount: 1,
+      address_id: 1, scheduled_at: slotInDays(7), cart_items: savedCart(), subtotal: 1, total_amount: 1,
     }),
   });
   return data;

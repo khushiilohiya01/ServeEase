@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { PAYMENT_PROMISE } from '../lib/constants';
-import { slotToISO } from '../lib/dates';
+import { addDays, slotToISO, toDateKey } from '../lib/dates';
+import { slotInDays } from './slotInDays';
 
 const PAID_BOOKING = 'SE-26K701';
 const COMPLETED_BOOKING = 'SE-26K702';
@@ -13,7 +14,7 @@ let apiRequest;
 const send = (method, path, body) => apiRequest(path, { method, body: JSON.stringify(body) });
 const getBooking = async (id) => (await apiRequest(`/bookings/${id}`)).data;
 const book = async (fields) => (await send('POST', '/bookings', {
-  service_id: 'tap-leaking', address_id: 1, scheduled_at: '2099-01-01T10:00:00.000Z', ...fields,
+  service_id: 'tap-leaking', address_id: 1, scheduled_at: slotInDays(7), ...fields,
 })).data;
 const payOnline = (id, payment_id = 'pay_1') => send('POST', '/payments/confirm', { booking_id: id, payment_id });
 const payAfter = (id) => send('POST', '/payments/pay-after-service', { booking_id: id });
@@ -288,10 +289,11 @@ describe('booking success page', () => {
 
 describe('checkout page', () => {
   it('shows the appointment in Indian time', async () => {
-    const scheduled_at = slotToISO('2099-01-01', '02:00 PM - 04:00 PM');
+    const day = toDateKey(addDays(new Date(), 7));
+    const scheduled_at = slotToISO(day, '02:00 PM - 04:00 PM');
     const { id } = await book({ scheduled_at });
     await openPage(`/checkout/${id}`);
-    expect(await screen.findByText(/^1 Jan 2099, 0?2:00 pm$/i)).toBeInTheDocument();
+    expect(await screen.findByText(new RegExp(`^${Number(day.slice(8))} \\w+ ${day.slice(0, 4)}, 0?2:00 pm$`, 'i'))).toBeInTheDocument();
     expect(screen.queryByText(scheduled_at)).not.toBeInTheDocument();
   });
 });

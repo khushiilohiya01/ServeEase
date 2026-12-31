@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { addDays } from '../lib/dates';
 
-const TODAY = new Date('2027-06-15T09:00:00+05:30');
+const TODAY = new Date('2027-06-15T10:00:00+05:30');
 
 let apiRequest;
 

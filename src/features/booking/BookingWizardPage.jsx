@@ -13,7 +13,8 @@ import { useApiData } from '../../lib/useApiData';
 import { getAddressError, getChosenArea } from '../../lib/address';
 import { TIME_SLOTS } from '../../lib/constants';
 import { normalizeBhk, normalizeQuantity } from '../../data/servicesData';
-import { firstOpenSlot, isSlotInPast, slotToISO } from '../../lib/dates';
+import { firstOpenSlot, slotToISO } from '../../lib/dates';
+import { getSlotError } from '../../lib/slots';
 import { BookingStepper } from '../../components/booking/BookingStepper';
 import { DateSlotPicker } from '../../components/booking/DateSlotPicker';
 import { PriceSummary } from '../../components/booking/PriceSummary';
@@ -40,6 +41,8 @@ export function BookingWizardPage() {
   const service = serviceLoad.data;
   const addresses = addressesLoad.data;
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // the same for every try, so trying again can't book twice
+  const [requestId] = useState(() => crypto.randomUUID());
 
   const [currentStep, setCurrentStep] = useState(1);
   const [prevStep, setPrevStep] = useState(1);
@@ -135,8 +138,9 @@ export function BookingWizardPage() {
         toast.error('Please pick a date and time slot.');
         return;
       }
-      if (isSlotInPast(selectedDate, selectedSlot)) {
-        toast.error('That slot has already started. Please pick a later one.');
+      const slotError = getSlotError(slotToISO(selectedDate, selectedSlot));
+      if (slotError) {
+        toast.error(slotError);
         return;
       }
       setCurrentStep(2);
@@ -158,13 +162,14 @@ export function BookingWizardPage() {
     setIsSubmitting(true);
     try {
       const payload = {
+        request_id: requestId,
         service_id: service.id,
         bhk,
         quantity,
-        address_id: isAddingNewAddress ? null : selectedAddressId,
+        ...(isAddingNewAddress ? { custom_address: newAddress } : { address_id: selectedAddressId }),
         scheduled_at: slotToISO(selectedDate, selectedSlot),
         notes,
-        custom_address: isAddingNewAddress ? newAddress : null,
+        payment_method: 'online', // the next page can still change it to pay after service
       };
 
       const res = await apiRequest('/bookings', {

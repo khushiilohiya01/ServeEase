@@ -23,7 +23,8 @@ import { formatCurrency } from '../../lib/formatters';
 import { canPayOnline } from '../../lib/payments';
 import { formatSelection } from '../../data/servicesData';
 import { SlotTimeNote } from '../../components/booking/SlotTimeNote';
-import { firstOpenSlot, isSlotInPast, slotToISO, toDateKey } from '../../lib/dates';
+import { firstOpenSlot, slotToISO, toDateKey } from '../../lib/dates';
+import { getSlotError, lastBookableDay } from '../../lib/slots';
 import toast from 'react-hot-toast';
 import { showError } from '../../lib/showError';
 
@@ -39,6 +40,8 @@ export function CartCheckoutPage() {
   const [chosenOption, setChosenOption] = useState('pay_after');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // the same for every try, so trying again can't book twice
+  const [requestId] = useState(() => crypto.randomUUID());
   const [isFormOpened, setIsFormOpened] = useState(false);
   const [newAddress, setNewAddress] = useState(() => ({
     label: 'Home',
@@ -93,8 +96,9 @@ export function CartCheckoutPage() {
       toast.error(isAddingAddress ? 'Please save the new address first' : 'Please select or add a service address');
       return;
     }
-    if (isSlotInPast(selectedDate, selectedSlot)) {
-      toast.error('That slot has already started. Please pick a later one.');
+    const slotError = getSlotError(slotToISO(selectedDate, selectedSlot));
+    if (slotError) {
+      toast.error(slotError);
       return;
     }
 
@@ -103,11 +107,11 @@ export function CartCheckoutPage() {
       const res = await apiRequest('/bookings', {
         method: 'POST',
         body: JSON.stringify({
-          service_id: items[0]?.serviceId,
+          request_id: requestId,
+          cart_items: items.map(({ serviceId, bhk, quantity }) => ({ serviceId, bhk, quantity })),
           address_id: selectedAddressId,
           scheduled_at: slotToISO(selectedDate, selectedSlot),
           notes,
-          cart_items: items,
           payment_method: paymentOption === 'pay_after' ? 'pay_after_service' : 'online',
         }),
       });
@@ -271,6 +275,7 @@ export function CartCheckoutPage() {
                 <input
                   type="date"
                   min={toDateKey()}
+                  max={lastBookableDay()}
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
                   className="w-full sm:w-64 rounded-xl border border-[#DDE3DA] bg-white px-3.5 py-2 text-xs sm:text-sm text-neutral-900 focus:outline-hidden focus:border-[#173D32]"
@@ -286,7 +291,7 @@ export function CartCheckoutPage() {
                     <button
                       key={slot}
                       type="button"
-                      disabled={isSlotInPast(selectedDate, slot)}
+                      disabled={Boolean(getSlotError(slotToISO(selectedDate, slot)))}
                       onClick={() => setSelectedSlot(slot)}
                       className={`p-2.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 disabled:line-through ${
                         selectedSlot === slot

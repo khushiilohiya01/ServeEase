@@ -1,6 +1,7 @@
 import { getService, priceItems, searchServices } from '../catalogue';
 import { getChangeBlock } from '../bookings';
 import { canPayOnline, getPaymentBlock } from '../payments';
+import { getSlotError } from '../slots';
 import { ApiError } from '../apiError';
 import { getAuthToken, setAuthToken } from '../authToken';
 import { SEED_USERS, SEED_ADDRESSES, SEED_BOOKINGS } from './seed';
@@ -50,12 +51,8 @@ const STATUS_CHANGES = {
 const RESCHEDULABLE = ['pending', 'confirmed'];
 
 function checkNewTime(value) {
-  const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})T/.exec(value) ?? [];
-  const time = new Date(value);
-  // Date turns 31 February into 3 March, so check that the day exists
-  const isRealDay = day && new Date(Date.UTC(year, month - 1, day)).getUTCDate() === Number(day);
-  if (!isRealDay || Number.isNaN(time.getTime())) throw new ApiError('Please choose a valid date and time.', 400);
-  if (time <= new Date()) throw new ApiError('That time has already passed. Please choose a later one.', 400);
+  const slotError = getSlotError(value);
+  if (slotError) throw new ApiError(slotError, 400);
 }
 
 // every booking has a payment, which stays pending until money is received
@@ -228,8 +225,14 @@ export class MockStore {
 
   // bookings
 
-  createBooking({ service_id, bhk, quantity, address_id, scheduled_at, notes, custom_address, cart_items, payment_method }) {
+  createBooking({
+    request_id, service_id, bhk, quantity, cart_items, address_id, custom_address, scheduled_at, notes, payment_method,
+  }) {
     const user = this.requireUser();
+    // before any check, as the first try may have been a while ago
+    const first = request_id && this.bookings.find((b) => b.request_id === request_id && b.user_id === user.id);
+    if (first) return first;
+
     const serviceId = service_id ?? cart_items?.[0]?.serviceId;
     if (!serviceId) throw new ApiError('No service selected', 400);
     const service = this.getService(serviceId);
@@ -245,6 +248,7 @@ export class MockStore {
 
     const booking = {
       id: Date.now(),
+      request_id,
       user_id: user.id,
       service_id: service.id,
       service: lines.length > 1

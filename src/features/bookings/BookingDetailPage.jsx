@@ -25,7 +25,8 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { ServiceSpotIllustration } from '../../components/illustrations/ServiceSpotIllustration';
 import toast from 'react-hot-toast';
 import { showError } from '../../lib/showError';
-import { addDays, isSlotInPast, slotToISO, toDateKey } from '../../lib/dates';
+import { addDays, slotToISO, toDateKey } from '../../lib/dates';
+import { getSlotError } from '../../lib/slots';
 
 export function BookingDetailPage() {
   const { bookingId } = useParams();
@@ -41,13 +42,14 @@ export function BookingDetailPage() {
   const [isCancelOpen, setIsCancelOpen] = useState(false);
 
   const handleConfirmReschedule = async () => {
-    if (isSlotInPast(rescheduleDate, rescheduleSlot)) {
-      toast.error('That slot has already started. Please pick a later one.');
+    const newScheduledAt = slotToISO(rescheduleDate, rescheduleSlot);
+    const slotError = getSlotError(newScheduledAt);
+    if (slotError) {
+      toast.error(slotError);
       return;
     }
     setIsUpdating(true);
     try {
-      const newScheduledAt = slotToISO(rescheduleDate, rescheduleSlot);
       const res = await apiRequest(`/bookings/${bookingId}`, {
         method: 'PATCH',
         body: JSON.stringify({
