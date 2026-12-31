@@ -105,6 +105,7 @@ export function ProfilePage() {
       });
       const created = res?.data;
       setAddresses((prev) => [...prev, created]);
+      retry(); // loads the list again, as the default may have moved
       setIsAddressModalOpen(false);
       setAddressForm(newAddressForm());
       toast.success('New address added!');
@@ -119,6 +120,7 @@ export function ProfilePage() {
     try {
       await apiRequest(`/addresses/${id}`, { method: 'DELETE' });
       setAddresses((prev) => prev.filter((a) => a.id !== id));
+      retry();
       toast.success('Address removed.');
     } catch {
       toast.error('Could not remove address');
@@ -131,12 +133,7 @@ export function ProfilePage() {
         method: 'PATCH',
         body: JSON.stringify({ is_default: true }),
       });
-      setAddresses((prev) =>
-        prev.map((a) => ({
-          ...a,
-          is_default: a.id === id,
-        }))
-      );
+      retry();
       toast.success('Default address updated.');
     } catch {
       toast.error('Could not update default address');
@@ -222,7 +219,7 @@ export function ProfilePage() {
                   className="mb-3"
                 />
               )}
-              {isLoading ? (
+              {isLoading && addresses.length === 0 ? (
                 <div className="space-y-3">
                   <Skeleton className="h-24 rounded-xl" />
                   <Skeleton className="h-24 rounded-xl" />

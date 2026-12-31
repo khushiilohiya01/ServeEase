@@ -1,4 +1,6 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const NEW_ADDRESS = { label: 'Gym', line1: '12 Hill Road', city: 'Mumbai', state: 'Maharashtra', postal_code: '400050' };
 const HOME = 1;
@@ -21,6 +23,39 @@ beforeEach(async () => {
   await restartApp();
   await login('rahul.sharma@example.com', 'demopassword');
 });
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const click = async (name) => fireEvent.click((await screen.findAllByRole('button', { name }))[0]);
+
+function fillAddress() {
+  type(/address label|^label/i, 'Gym');
+  type(/street line 1/i, NEW_ADDRESS.line1);
+  type(/city/i, NEW_ADDRESS.city);
+  type(/state/i, NEW_ADDRESS.state);
+  type(/pin code/i, NEW_ADDRESS.postal_code);
+}
+
+async function openPage(path) {
+  const { AuthProvider } = await import('../context/AuthContext');
+  const { BookingWizardPage } = await import('../features/booking/BookingWizardPage');
+  const { ProfilePage } = await import('../features/profile/ProfilePage');
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AuthProvider>
+        <Routes>
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/booking/:serviceId" element={<BookingWizardPage />} />
+          <Route path="*" element={<p>Booked</p>} />
+        </Routes>
+      </AuthProvider>
+    </MemoryRouter>
+  );
+}
 
 describe('the store keeps exactly one default address', () => {
   it('when the default is deleted', async () => {
@@ -69,5 +104,49 @@ describe('the store keeps exactly one default address', () => {
     expect(await defaults()).toEqual(['Office']);
     await login('alex.rivera@example.com', 'demo1234');
     expect(await defaults()).toEqual(['Gym']);
+  });
+});
+
+describe('the profile page shows the default the store saved', () => {
+  // the only Default badge is next to this address label
+  const expectDefault = (label) =>
+    vi.waitFor(() => expect(screen.getAllByText('Default').map((b) => b.parentElement.textContent)).toEqual([`${label}Default`]));
+
+  beforeEach(async () => {
+    await openPage('/profile');
+    await screen.findByText(/Tower B/);
+  });
+
+  it('after the default is deleted', async () => {
+    await click('Delete address');
+    await expectDefault('Office');
+    expect(screen.queryByText(/Flat 402/)).not.toBeInTheDocument();
+  });
+
+  it('after a new default is added', async () => {
+    await click('Add Address');
+    fillAddress();
+    fireEvent.click(screen.getByLabelText('Set as my default booking address'));
+    await click('Save Address');
+    await expectDefault('Gym');
+  });
+
+  it('after another address is made the default', async () => {
+    await click('Set Default');
+    await expectDefault('Office');
+  });
+
+  it('and still shows a new address if the list then fails to load', async () => {
+    const { MockStore } = await import('../lib/mock/store');
+    await click('Add Address');
+    fillAddress();
+    // the first call is the store checking for a first address, the second is the page
+    const { listAddresses } = MockStore.prototype;
+    vi.spyOn(MockStore.prototype, 'listAddresses')
+      .mockImplementationOnce(listAddresses)
+      .mockImplementationOnce(() => { throw new Error('Server is down'); });
+    await click('Save Address');
+    expect(await screen.findByText("We couldn't load your addresses")).toBeInTheDocument();
+    expect(screen.getByText('12 Hill Road')).toBeInTheDocument();
   });
 });
