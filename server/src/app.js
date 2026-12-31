@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { errorHandler } from './middleware/errorHandler.js';
 import { requestLog } from './middleware/requestLog.js';
+import { servicesRouter } from './routes/services.js';
 
 // Builds the app without starting it, so tests can use it directly
 export function createApp({ corsOrigins }) {
@@ -18,6 +19,7 @@ export function createApp({ corsOrigins }) {
   app.use(express.json({ limit: '20kb' }));
 
   app.get('/health', (req, res) => res.json({ data: { status: 'ok' } }));
+  app.use('/services', servicesRouter);
 
   app.use((req, res) => res.status(404).json({ message: 'Not found', errors: null }));
   app.use(errorHandler);

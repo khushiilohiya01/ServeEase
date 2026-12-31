@@ -104,6 +104,7 @@ describe('errors', () => {
       res.write('half');
       throw new Error('Duplicate rahul@example.com');
     }).use(errorHandler);
+    broken.set('env', 'development'); // Express logs nothing itself in the test environment
     await expect(request(broken).get('/')).rejects.toThrow('aborted');
     expect(logError.mock.calls.flat().join('\n')).not.toContain('rahul@example.com');
   });

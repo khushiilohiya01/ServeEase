@@ -1,3 +1,5 @@
+import { ApiError } from '../catalogue.js';
+
 // what went wrong when Express couldn't read a request
 const UNREADABLE = {
   'entity.parse.failed': 'The request body is not valid JSON.',
@@ -5,6 +7,11 @@ const UNREADABLE = {
 };
 
 export function errorHandler(err, req, res, next) {
+  // our own errors are written for the user
+  if (err instanceof ApiError) {
+    return res.status(err.status).json({ message: err.message, errors: err.errors });
+  }
+
   if (err.status >= 400 && err.status < 500) {
     return res.status(err.status).json({ message: UNREADABLE[err.type] ?? 'The request could not be read.', errors: null });
   }
