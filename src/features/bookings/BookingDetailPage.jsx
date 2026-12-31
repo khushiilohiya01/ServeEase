@@ -24,6 +24,7 @@ import { DateSlotPicker } from '../../components/booking/DateSlotPicker';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ServiceSpotIllustration } from '../../components/illustrations/ServiceSpotIllustration';
 import toast from 'react-hot-toast';
+import { showError } from '../../lib/showError';
 import { addDays, isSlotInPast, slotToISO, toDateKey } from '../../lib/dates';
 
 export function BookingDetailPage() {
@@ -57,7 +58,7 @@ export function BookingDetailPage() {
       setIsRescheduleOpen(false);
       toast.success('Appointment successfully rescheduled!');
     } catch (err) {
-      toast.error(err.message || 'Failed to reschedule');
+      showError(err, 'Failed to reschedule');
       setCheckedAt(new Date()); // the slot may have started since the page opened
     } finally {
       setIsUpdating(false);
@@ -80,7 +81,7 @@ export function BookingDetailPage() {
           : 'Booking has been cancelled.'
       );
     } catch (err) {
-      toast.error(err.message || 'Cancellation failed');
+      showError(err, 'Cancellation failed');
       setCheckedAt(new Date());
     } finally {
       setIsUpdating(false);

@@ -25,6 +25,7 @@ import { formatSelection } from '../../data/servicesData';
 import { SlotTimeNote } from '../../components/booking/SlotTimeNote';
 import { firstOpenSlot, isSlotInPast, slotToISO, toDateKey } from '../../lib/dates';
 import toast from 'react-hot-toast';
+import { showError } from '../../lib/showError';
 
 export function CartCheckoutPage() {
   const { items, subtotal, tax, platformFee, total, clearCart } = useCart();
@@ -83,7 +84,7 @@ export function CartCheckoutPage() {
       setIsFormOpened(false);
       toast.success('Address added successfully');
     } catch (err) {
-      toast.error(err.message || 'Failed to save address');
+      showError(err, 'Failed to save address');
     }
   };
 
@@ -120,7 +121,7 @@ export function CartCheckoutPage() {
         navigate(`/booking-success/${booking.id}`, { replace: true });
       }
     } catch (err) {
-      toast.error(err.message || 'Failed to place booking. Please try again.');
+      showError(err, 'Failed to place booking. Please try again.');
     } finally {
       setIsSubmitting(false);
     }

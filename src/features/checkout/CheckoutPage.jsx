@@ -22,6 +22,7 @@ import { Input } from '../../components/ui/Input';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { ServiceSpotIllustration } from '../../components/illustrations/ServiceSpotIllustration';
 import toast from 'react-hot-toast';
+import { showError } from '../../lib/showError';
 import { useAuth } from '../../context/AuthContext';
 
 export function CheckoutPage() {
@@ -78,7 +79,7 @@ export function CheckoutPage() {
       toast.success('Demo payment recorded. Your booking is confirmed.');
       navigate(`/booking-success/${bookingId}`);
     } catch (err) {
-      toast.error(err.message || 'Payment processing failed. Please try again.');
+      showError(err, 'Payment processing failed. Please try again.');
       setCheckedAt(new Date()); // the slot may have started since the page opened
       setIsProcessing(false);
     }

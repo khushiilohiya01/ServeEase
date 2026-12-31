@@ -20,6 +20,7 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { Modal } from '../../components/ui/Modal';
 import { Skeleton } from '../../components/ui/Skeleton';
 import toast from 'react-hot-toast';
+import { showError } from '../../lib/showError';
 import { LocationNotice } from '../../components/location/LocationNotice';
 import { describeGeoError, getCurrentCoords, reverseGeocode } from '../../lib/geolocation';
 
@@ -58,7 +59,7 @@ export function ProfilePage() {
       });
       toast.success('Profile updated successfully!');
     } catch (err) {
-      toast.error(err.message || 'Failed to update profile');
+      showError(err, 'Failed to update profile');
     } finally {
       setIsSavingProfile(false);
     }
@@ -111,7 +112,7 @@ export function ProfilePage() {
       setAddressForm(newAddressForm());
       toast.success('New address added!');
     } catch (err) {
-      toast.error(err.message || 'Error saving address');
+      showError(err, 'Error saving address');
     } finally {
       setIsSavingAddress(false);
     }

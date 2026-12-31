@@ -24,6 +24,7 @@ import { Input } from '../../components/ui/Input';
 import { Textarea } from '../../components/ui/Textarea';
 import { Skeleton } from '../../components/ui/Skeleton';
 import toast from 'react-hot-toast';
+import { showError } from '../../lib/showError';
 import { ServiceSpotIllustration } from '../../components/illustrations/ServiceSpotIllustration';
 import { stepSlide } from '../../lib/motion';
 import { LocationNotice } from '../../components/location/LocationNotice';
@@ -115,7 +116,7 @@ export function BookingWizardPage() {
       setIsFormOpened(false);
       toast.success('Address saved to your address book!');
     } catch (err) {
-      toast.error(err.message || 'Could not save address');
+      showError(err, 'Could not save address');
     }
   };
 
@@ -176,7 +177,7 @@ export function BookingWizardPage() {
       // replaced, so going back can't reach the filled-in form and book twice
       navigate(`/checkout/${createdBooking.id}`, { replace: true });
     } catch (err) {
-      toast.error(err.message || 'Failed to create booking.');
+      showError(err, 'Failed to create booking.');
       setIsSubmitting(false);
     }
   };

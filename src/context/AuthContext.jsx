@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { apiRequest } from '../lib/apiClient';
+import toast from 'react-hot-toast';
+import { apiRequest, setExpiredLoginHandler } from '../lib/apiClient';
 import { setAuthToken, getAuthToken } from '../lib/authToken';
 
 const AuthContext = createContext(null);
@@ -10,6 +11,15 @@ export function AuthProvider({ children }) {
   const [isLoading, setIsLoading] = useState(true);
   // true when we have a token but could not reach the server to check it
   const [sessionCheckFailed, setSessionCheckFailed] = useState(false);
+
+  // On a page that needs a login, ProtectedRoute then goes to the login page and back
+  useEffect(() => {
+    setExpiredLoginHandler(() => {
+      setToken(null);
+      setUser(null);
+      toast.error('Your login has expired. Please sign in again.');
+    });
+  }, []);
 
   const checkSession = useCallback(async () => {
     setSessionCheckFailed(false);
@@ -23,8 +33,10 @@ export function AuthProvider({ children }) {
     setIsLoading(true);
     try {
       const { data } = await apiRequest('/auth/me');
-      setUser(data);
+      if (getAuthToken() === existingToken) setUser(data);
     } catch (err) {
+      // logged out or in again since, so this answer no longer matters
+      if (getAuthToken() !== existingToken) return;
       // only a 401 means the login is no longer valid
       if (err.status === 401) {
         setAuthToken(null);
