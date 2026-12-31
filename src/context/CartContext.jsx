@@ -129,15 +129,15 @@ export function CartProvider({ children }) {
   };
 
   const updateBhk = (cartItemId, newBhk) => {
-    setItems((prev) =>
-      prev.map((item) => {
-        if (item.cartItemId === cartItemId && item.pricing?.kind === 'per_bhk') {
-          const bhk = normalizeBhk(item.pricing, newBhk);
-          return { ...item, bhk, price: item.pricing.prices[bhk] };
-        }
-        return item;
-      })
-    );
+    const found = items.find((i) => i.cartItemId === cartItemId);
+    if (found?.pricing?.kind !== 'per_bhk') return;
+    const bhk = normalizeBhk(found.pricing, newBhk);
+    if (items.some((i) => i !== found && i.serviceId === found.serviceId && i.bhk === bhk)) {
+      toast.error(`'${found.name}' for ${bhk} is already in your cart`);
+      return;
+    }
+    const price = found.pricing.prices[bhk];
+    setItems((prev) => prev.map((i) => (i.cartItemId === cartItemId ? { ...i, bhk, price } : i)));
   };
 
   const updateQuantity = (cartItemId, newQuantity) => {
