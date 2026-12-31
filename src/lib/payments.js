@@ -1,7 +1,12 @@
-// Why a booking can't be paid, or null if it can. The store and checkout page both use this.
-export function getPaymentBlock(booking) {
-  return ['cancelled', 'completed'].includes(booking.status)
-    ? `This booking is ${booking.status}, so it can't be paid.`
+import { hasStarted } from './bookings';
+
+// Why a booking can't be paid or confirmed, or null if it can. The store and pages both use this.
+export function getPaymentBlock(booking, now) {
+  if (['cancelled', 'completed'].includes(booking.status)) {
+    return `This booking is ${booking.status}, so it can't be paid.`;
+  }
+  return booking.status === 'pending' && hasStarted(booking, now)
+    ? "This booking's slot has already started. Reschedule it to a later one first."
     : null;
 }
 

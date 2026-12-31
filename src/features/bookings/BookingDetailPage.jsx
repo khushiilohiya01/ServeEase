@@ -12,7 +12,8 @@ import {
 import { apiRequest } from '../../lib/apiClient';
 import { useApiData } from '../../lib/useApiData';
 import { formatCurrency, formatDateTime, getStatusBadgeVariant } from '../../lib/formatters';
-import { canPayOnline, getAmountLabel } from '../../lib/payments';
+import { getChangeBlock } from '../../lib/bookings';
+import { canPayOnline, getAmountLabel, getPaymentBlock } from '../../lib/payments';
 import { formatBookingSelection } from '../../data/servicesData';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
@@ -34,6 +35,7 @@ export function BookingDetailPage() {
   const [rescheduleDate, setRescheduleDate] = useState(() => toDateKey(addDays(new Date(), 2)));
   const [rescheduleSlot, setRescheduleSlot] = useState('02:00 PM - 04:00 PM');
   const [isUpdating, setIsUpdating] = useState(false);
+  const [checkedAt, setCheckedAt] = useState(() => new Date());
 
   const [isCancelOpen, setIsCancelOpen] = useState(false);
 
@@ -56,6 +58,7 @@ export function BookingDetailPage() {
       toast.success('Appointment successfully rescheduled!');
     } catch (err) {
       toast.error(err.message || 'Failed to reschedule');
+      setCheckedAt(new Date()); // the slot may have started since the page opened
     } finally {
       setIsUpdating(false);
     }
@@ -78,6 +81,7 @@ export function BookingDetailPage() {
       );
     } catch (err) {
       toast.error(err.message || 'Cancellation failed');
+      setCheckedAt(new Date());
     } finally {
       setIsUpdating(false);
     }
@@ -120,7 +124,11 @@ export function BookingDetailPage() {
   const payment = booking.payment;
   const wasPaid = payment?.status === 'succeeded' || payment?.status === 'refunded';
   const notPaidText = payment?.status === 'cancelled' ? 'Not charged' : 'Not paid yet';
-  const canModify = booking.status === 'confirmed' || booking.status === 'pending';
+  const isPending = booking.status === 'pending';
+  const changeBlock = getChangeBlock(booking, checkedAt);
+  const paymentBlock = isPending ? getPaymentBlock(booking, checkedAt) : null;
+  const blockReason = changeBlock || paymentBlock;
+  const canModify = (booking.status === 'confirmed' || isPending) && !changeBlock;
 
   return (
     <div className="container-custom py-8 sm:py-12 space-y-6">
@@ -151,7 +159,7 @@ export function BookingDetailPage() {
 
         {canModify && (
           <div className="flex flex-wrap items-center gap-2">
-            {booking.status === 'pending' && (
+            {isPending && !paymentBlock && (
               <Link to={`/checkout/${booking.id}`}>
                 <Button variant="primary" size="sm" icon={CreditCard}>
                   {canPayOnline(booking.total_amount) ? 'Pay now' : 'Confirm booking'}
@@ -177,6 +185,12 @@ export function BookingDetailPage() {
           </div>
         )}
       </div>
+
+      {blockReason && (
+        <p className="p-3.5 bg-[#F7F7F2] rounded-xl border border-[#DDE3DA] text-xs text-neutral-700">
+          {blockReason}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <div className="lg:col-span-2 space-y-6">
@@ -308,7 +322,7 @@ export function BookingDetailPage() {
       </div>
 
       <Modal
-        isOpen={isRescheduleOpen}
+        isOpen={isRescheduleOpen && canModify}
         onClose={() => setIsRescheduleOpen(false)}
         title="Reschedule Appointment"
         description="Choose a new date and arrival slot for your pro."
@@ -337,7 +351,7 @@ export function BookingDetailPage() {
       </Modal>
 
       <Modal
-        isOpen={isCancelOpen}
+        isOpen={isCancelOpen && canModify}
         onClose={() => setIsCancelOpen(false)}
         title="Cancel Appointment"
         description="Are you sure you want to cancel this booking?"

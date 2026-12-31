@@ -30,6 +30,7 @@ export function CheckoutPage() {
   const { user } = useAuth();
 
   const { data: booking, error, isLoading, retry } = useApiData(`/bookings/${bookingId}`);
+  const [checkedAt, setCheckedAt] = useState(() => new Date());
   const [isProcessing, setIsProcessing] = useState(false);
   const [chosenMethod, setChosenMethod] = useState('card_sandbox');
 
@@ -78,6 +79,7 @@ export function CheckoutPage() {
       navigate(`/booking-success/${bookingId}`);
     } catch (err) {
       toast.error(err.message || 'Payment processing failed. Please try again.');
+      setCheckedAt(new Date()); // the slot may have started since the page opened
       setIsProcessing(false);
     }
   };
@@ -122,7 +124,7 @@ export function CheckoutPage() {
   }
 
   const selection = formatBookingSelection(booking);
-  const paymentBlock = getPaymentBlock(booking);
+  const paymentBlock = getPaymentBlock(booking, checkedAt);
   if (paymentBlock) {
     return (
       <div className="container-custom py-16 text-center">

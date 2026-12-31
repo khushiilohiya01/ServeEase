@@ -1,5 +1,6 @@
 import { SERVICES, getServiceNumericPrice, normalizeBhk, normalizeQuantity } from '../../data/servicesData';
 import { priceBreakdown } from '../pricing';
+import { getChangeBlock } from '../bookings';
 import { canPayOnline, getPaymentBlock } from '../payments';
 import { ApiError } from '../apiError';
 import { getAuthToken, setAuthToken } from '../authToken';
@@ -326,12 +327,12 @@ export class MockStore {
     if (isStatusChange && !STATUS_CHANGES[booking.status]?.includes(status)) {
       throw new ApiError(`A ${booking.status} booking can't be changed to ${status}.`, 409);
     }
-    if (isReschedule) {
-      if (!RESCHEDULABLE.includes(booking.status)) {
-        throw new ApiError(`This booking is ${booking.status}, so it can't be rescheduled.`, 409);
-      }
-      checkNewTime(scheduled_at);
+    if (isReschedule && !RESCHEDULABLE.includes(booking.status)) {
+      throw new ApiError(`This booking is ${booking.status}, so it can't be rescheduled.`, 409);
     }
+    const block = (isStatusChange || isReschedule) && getChangeBlock(booking, new Date());
+    if (block) throw new ApiError(block, 409);
+    if (isReschedule) checkNewTime(scheduled_at);
 
     if (isStatusChange) {
       booking.status = status;
@@ -348,7 +349,7 @@ export class MockStore {
 
   getPayableBooking(id) {
     const booking = this.getBooking(id);
-    const block = getPaymentBlock(booking);
+    const block = getPaymentBlock(booking, new Date());
     if (block) throw new ApiError(block, 409);
     return booking;
   }
