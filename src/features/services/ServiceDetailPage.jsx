@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Clock,
@@ -29,7 +30,12 @@ export function ServiceDetailPage() {
   const { addToCart, updateQuantity, items, selectedBhk, setSelectedBhk } = useCart();
   const { data: service, error, isLoading, retry } = useApiData(`/services/${serviceId}`);
   const [chosenQuantity, setChosenQuantity] = useState(null);
-  const unitQuantity = normalizeQuantity(service?.pricing, chosenQuantity);
+  const cartLinkRef = useRef(null);
+
+  const bhk = normalizeBhk(service?.pricing, selectedBhk);
+  // another flat size of the same service is a separate item
+  const cartItem = items.find((i) => i.serviceId === serviceId && i.bhk === bhk);
+  const unitQuantity = normalizeQuantity(service?.pricing, chosenQuantity ?? cartItem?.quantity);
 
   if (isLoading) {
     return (
@@ -77,15 +83,16 @@ export function ServiceDetailPage() {
   const duration = service.durationMins;
   const inclusions = service.includes;
   const pricing = service.pricing;
-  const bhk = normalizeBhk(pricing, selectedBhk);
-  // another flat size of the same service is a separate item
-  const cartItem = items.find((i) => i.serviceId === service.id && i.bhk === bhk);
   const cartButtonClass =
     'w-full py-3 px-4 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer';
 
   const handleCartClick = () => {
-    if (cartItem) updateQuantity(cartItem.cartItemId, unitQuantity);
-    else addToCart(service, { bhk, quantity: unitQuantity });
+    // the button is replaced by the cart link, so show the link now and move focus to it
+    flushSync(() => {
+      if (cartItem) updateQuantity(cartItem.cartItemId, unitQuantity);
+      else addToCart(service, { bhk, quantity: unitQuantity });
+    });
+    cartLinkRef.current?.focus();
   };
 
   return (
@@ -317,7 +324,7 @@ export function ServiceDetailPage() {
                 </Link>
 
                 {cartItem?.quantity === unitQuantity ? (
-                  <Link to="/cart" className={`${cartButtonClass} bg-[#E8EDE7] border-[#173D32] text-[#173D32]`}>
+                  <Link ref={cartLinkRef} to="/cart" className={`${cartButtonClass} bg-[#E8EDE7] border-[#173D32] text-[#173D32]`}>
                     <ShoppingBag className="w-4 h-4" />
                     <span>In cart, view cart</span>
                   </Link>

@@ -91,11 +91,36 @@ describe('the cart button on a service page', () => {
   });
 
   it('keeps the minimum charge when a quantity is updated', async () => {
-    saveCart({ id: 'carpet-cleaning', quantity: 50 });
+    saveCart({ id: 'carpet-cleaning', quantity: 20 });
     await openPage('/services/carpet-cleaning');
     await click('Decrease quantity');
     await click('Update cart');
     expect(savedCart()).toMatchObject([{ quantity: 19, price: 599 }]);
+  });
+
+  it('opens with the quantity in the cart, which can still be changed', async () => {
+    saveCart({ id: 'sofa-cleaning', quantity: 5 });
+    await openPage('/services/sofa-cleaning');
+    expect(await screen.findByText('5 seats')).toBeInTheDocument();
+    expect(screen.getByText('₹1,245')).toBeInTheDocument();
+    expect(screen.getByRole('link', IN_CART)).toBeInTheDocument();
+
+    await click('Decrease quantity');
+    expect(screen.getByText('4 seats')).toBeInTheDocument();
+    await click('Update cart');
+    expect(savedCart()).toMatchObject([{ quantity: 4, price: 996 }]);
+  });
+
+  it('keeps keyboard focus when it turns into a link', async () => {
+    await openPage('/services/sofa-cleaning');
+    (await screen.findByRole('button', { name: 'Add to Cart' })).focus();
+    await click('Add to Cart');
+    expect(screen.getByRole('link', IN_CART)).toHaveFocus();
+
+    await click('Increase quantity');
+    screen.getByRole('button', { name: 'Update cart' }).focus();
+    await click('Update cart');
+    expect(screen.getByRole('link', IN_CART)).toHaveFocus();
   });
 
   it('adds another flat size as its own item', async () => {
