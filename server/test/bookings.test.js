@@ -293,6 +293,19 @@ describe('GET /bookings', () => {
     expect((await send(rahul, 'get', `/bookings${query}`)).status).toBe(400);
   });
 
+  it('still shows a booking whose status changes while the list is loading', async () => {
+    const id = await bookId(rahul, { ...withoutTap, ...CART, payment_method: 'online' });
+    const execute = db.pool.execute.bind(db.pool);
+    vi.spyOn(db.pool, 'execute').mockImplementationOnce(async (...query) => {
+      const result = await execute(...query);
+      await db.pool.query("UPDATE bookings SET status = 'confirmed' WHERE id = ?", [id]);
+      return result;
+    });
+    const res = await send(rahul, 'get', '/bookings?status=pending');
+    expect(res.status).toBe(200);
+    expect(res.body.data.map((b) => [b.id, b.service.cart_items.length])).toEqual([[id, 3]]);
+  });
+
   it('runs as many queries for five bookings as for one', async () => {
     const countQueries = async () => {
       const execute = vi.spyOn(db.pool, 'execute');

@@ -1,6 +1,6 @@
 import { getService } from '../catalogue.js';
 
-// Every query needs the user id, so nobody can reach another user's booking.
+// Bookings are only ever read or changed with the user's id, so nobody can reach another user's.
 
 const COLUMNS = `b.id, b.status, b.scheduled_at, b.address_snapshot, b.subtotal, b.tax_amount, b.platform_fee,
   b.total_amount, b.notes, b.created_at,
@@ -32,10 +32,10 @@ async function selectBookings(db, userId, condition = '', values = []) {
   }, [userId, ...values]);
   if (!rows.length) return [];
 
+  // by id, as a booking's status may have changed since the first query
+  const ids = rows.map((row) => row.b.id);
   const [items] = await db.execute(
-    `SELECT i.* FROM booking_items i JOIN bookings b ON b.id = i.booking_id
-     WHERE b.user_id = ? ${condition} ORDER BY i.line_no`,
-    [userId, ...values]
+    `SELECT * FROM booking_items WHERE booking_id IN (${ids.map(() => '?').join(', ')}) ORDER BY line_no`, ids
   );
   return rows.map((row) => toBooking(row, items.filter((item) => item.booking_id === row.b.id)));
 }
