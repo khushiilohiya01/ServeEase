@@ -10,6 +10,7 @@
     "dev": "node --env-file-if-exists=.env --watch src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js",
     "db:setup": "node --env-file=.env db/setup.js",
+    "db:seed": "node --env-file=.env db/seed.js",
     "test": "node --env-file=.env.test node_modules/vitest/vitest.mjs run"
   },
   "dependencies": {

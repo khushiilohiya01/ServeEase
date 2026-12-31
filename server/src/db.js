@@ -1,6 +1,6 @@
 import mysql from 'mysql2/promise';
 
-const THIS_COMPUTER = ['localhost', '127.0.0.1', '::1'];
+export const THIS_COMPUTER = ['localhost', '127.0.0.1', '::1'];
 
 export function createPool(databaseConfig) {
   return mysql.createPool({
