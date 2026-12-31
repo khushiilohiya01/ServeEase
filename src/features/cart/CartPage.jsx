@@ -12,7 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { formatCurrency } from '../../lib/formatters';
-import { getBhkSizes } from '../../data/servicesData';
+import { formatSelection, getBhkSizes } from '../../data/servicesData';
 import { PAYMENT_PROMISE, GUARANTEE_PROMISE } from '../../lib/constants';
 import { ServiceSpotIllustration } from '../../components/illustrations/ServiceSpotIllustration';
 import { listItem } from '../../lib/motion';
@@ -99,6 +99,12 @@ export function CartPage() {
                         <p className="text-xs text-[#647269] line-clamp-1 mt-0.5">
                           {item.description}
                         </p>
+
+                        {item.pricing?.kind === 'per_unit' && (
+                          <p className="text-xs font-semibold text-[#191E1B] mt-1">
+                            {formatSelection(item.pricing, item.bhk, item.quantity)}
+                          </p>
+                        )}
 
                         {item.isBhkEligible && (
                           <div className="mt-3 flex items-center gap-2">

@@ -21,6 +21,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { TIME_SLOTS, PAYMENT_PROMISE, GUARANTEE_PROMISE } from '../../lib/constants';
 import { formatCurrency } from '../../lib/formatters';
 import { canPayOnline } from '../../lib/payments';
+import { formatSelection } from '../../data/servicesData';
 import { firstOpenSlot, isSlotInPast, slotToISO, toDateKey } from '../../lib/dates';
 import toast from 'react-hot-toast';
 
@@ -384,21 +385,24 @@ export function CartCheckoutPage() {
           </div>
 
           <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
-            {items.map((i) => (
-              <div key={i.cartItemId} className="flex justify-between items-start text-xs pb-2 border-b border-neutral-50">
-                <div>
-                  <p className="font-bold text-neutral-900">{i.name}</p>
-                  {i.bhk && (
-                    <span className="text-[10px] text-[#173D32] font-semibold bg-[#E8EBE2] px-1.5 py-0.5 rounded">
-                      {i.bhk} Scope
-                    </span>
-                  )}
+            {items.map((i) => {
+              const selection = formatSelection(i.pricing, i.bhk, i.quantity);
+              return (
+                <div key={i.cartItemId} className="flex justify-between items-start text-xs pb-2 border-b border-neutral-50">
+                  <div>
+                    <p className="font-bold text-neutral-900">{i.name}</p>
+                    {selection && (
+                      <span className="text-[10px] text-[#173D32] font-semibold bg-[#E8EBE2] px-1.5 py-0.5 rounded">
+                        {selection}
+                      </span>
+                    )}
+                  </div>
+                  <span className="font-semibold text-neutral-900">
+                    {formatCurrency(i.price)}
+                  </span>
                 </div>
-                <span className="font-semibold text-neutral-900">
-                  {formatCurrency(i.price)}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="space-y-2 text-xs text-neutral-600 pt-2 border-t border-[#DDE3DA]/60">
