@@ -26,6 +26,7 @@ export function getCurrentCoords() {
     let best = null;
     let watchId = null;
     let timer = null;
+    let isWaitOver = false;
 
     const finish = () => {
       clearTimeout(timer);
@@ -39,7 +40,7 @@ export function getCurrentCoords() {
         if (!best || accuracy < best.accuracy) {
           best = { lat: latitude, lng: longitude, accuracy };
         }
-        if (accuracy <= TARGET_ACCURACY_M) finish();
+        if (accuracy <= TARGET_ACCURACY_M || isWaitOver) finish();
       },
       (err) => {
         // keep waiting for a better fix unless the user said no or we have nothing at all
@@ -53,7 +54,9 @@ export function getCurrentCoords() {
       { enableHighAccuracy: true, timeout: MAX_WAIT_MS, maximumAge: 0 }
     );
 
+    // with nothing yet, e.g. a permission prompt left open, the next position is taken as it is
     timer = setTimeout(() => {
+      isWaitOver = true;
       if (best) finish();
     }, MAX_WAIT_MS);
   });
