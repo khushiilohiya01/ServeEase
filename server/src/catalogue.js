@@ -2,5 +2,6 @@
 export { ApiError } from '../../src/lib/apiError.js';
 export { getService, priceItems, searchServices } from '../../src/lib/catalogue.js';
 export { getPaymentStatusAfterCancel, getUpdateBlock } from '../../src/lib/bookings.js';
+export { canPayOnline, getPaymentBlock } from '../../src/lib/payments.js';
 export { getSlotError } from '../../src/lib/slots.js';
 export { normalizeBhk, normalizeQuantity } from '../../src/data/servicesData.js';

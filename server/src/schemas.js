@@ -134,3 +134,15 @@ export const bookingChanges = z
     message: 'Please send either status or scheduled_at',
     when: ({ issues }) => issues.length === 0, // an unknown field already has its own message
   });
+
+const BOOKING_MESSAGE = 'Please choose a booking to pay for';
+const ORDER_MESSAGE = 'Please send the order_id from checkout-session';
+
+// The server decides the amount, provider and payment id, so sending one is an error
+export const paymentBody = z.strictObject({
+  booking_id: z.int(BOOKING_MESSAGE).positive(BOOKING_MESSAGE),
+});
+
+export const confirmPaymentBody = paymentBody.extend({
+  order_id: z.string(ORDER_MESSAGE).min(1, ORDER_MESSAGE).max(60, ORDER_MESSAGE),
+});
