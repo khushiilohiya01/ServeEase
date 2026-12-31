@@ -13,7 +13,7 @@ import { apiRequest } from '../../lib/apiClient';
 import { useApiData } from '../../lib/useApiData';
 import { formatCurrency, formatDateTime, formatDuration } from '../../lib/formatters';
 import { canPayOnline, getPaymentBlock } from '../../lib/payments';
-import { formatBookingSelection, getBookingPath } from '../../data/servicesData';
+import { formatBookingSelection } from '../../data/servicesData';
 import { Button } from '../../components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -145,11 +145,11 @@ export function CheckoutPage() {
     <div className="container-custom py-8 sm:py-12">
       <div className="mb-6">
         <Link
-          to={getBookingPath(booking.service, booking.bhk, booking.quantity)}
+          to={`/bookings/${booking.id}`}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#66716A] hover:text-[#173D32]"
         >
           <ChevronLeft className="w-4 h-4" />
-          Back to booking schedule
+          Back to your booking
         </Link>
       </div>
 

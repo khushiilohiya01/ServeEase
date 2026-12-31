@@ -173,7 +173,8 @@ export function BookingWizardPage() {
 
       const createdBooking = res?.data;
       toast.success('Booking initialized! Proceeding to payment...');
-      navigate(`/checkout/${createdBooking.id}`);
+      // replaced, so going back can't reach the filled-in form and book twice
+      navigate(`/checkout/${createdBooking.id}`, { replace: true });
     } catch (err) {
       toast.error(err.message || 'Failed to create booking.');
       setIsSubmitting(false);

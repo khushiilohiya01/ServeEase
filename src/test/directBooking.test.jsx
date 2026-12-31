@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { SERVICES } from '../data/servicesData';
 
 const findService = (id) => SERVICES.find((s) => s.id === id);
@@ -26,6 +26,12 @@ function CurrentPath() {
   return <div data-testid="path">{location.pathname + location.search}</div>;
 }
 
+// the browser's own back button
+function BrowserBack() {
+  const navigate = useNavigate();
+  return <button onClick={() => navigate(-1)}>Browser back</button>;
+}
+
 async function openApp(path) {
   const { AuthProvider } = await import('../context/AuthContext');
   const { CartProvider } = await import('../context/CartContext');
@@ -35,11 +41,13 @@ async function openApp(path) {
   const { ServiceDetailPage } = await import('../features/services/ServiceDetailPage');
   const { BookingWizardPage } = await import('../features/booking/BookingWizardPage');
   const { CheckoutPage } = await import('../features/checkout/CheckoutPage');
+  const { BookingDetailPage } = await import('../features/bookings/BookingDetailPage');
   render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
         <CartProvider>
           <CurrentPath />
+          <BrowserBack />
           <Routes>
             <Route path="/card" element={<ServiceCard service={findService('full-home-cleaning')} />} />
             <Route path="/services/:serviceId" element={<ServiceDetailPage />} />
@@ -47,6 +55,7 @@ async function openApp(path) {
             <Route element={<ProtectedRoute />}>
               <Route path="/booking/:serviceId" element={<BookingWizardPage />} />
               <Route path="/checkout/:bookingId" element={<CheckoutPage />} />
+              <Route path="/bookings/:bookingId" element={<BookingDetailPage />} />
             </Route>
           </Routes>
         </CartProvider>
@@ -87,10 +96,22 @@ describe('booking straight from a service', () => {
     const booking = await reviewAndBook('₹4,999');
     expect(booking).toMatchObject({ bhk: '3BHK', quantity: 1, subtotal: 4999, total_amount: 5298 });
 
-    // going back from checkout keeps the size too
-    fireEvent.click(screen.getByRole('link', { name: /back to booking schedule/i }));
-    await screen.findByRole('button', { name: /continue to address/i });
+    // going back from checkout opens that booking, which keeps the size too
+    fireEvent.click(screen.getByRole('link', { name: 'Back to your booking' }));
+    expect(await screen.findByText('3BHK')).toBeInTheDocument();
+    expect(screen.getByTestId('path')).toHaveTextContent(`/bookings/${booking.id}`);
     expect(screen.getAllByText('₹4,999').length).toBeGreaterThan(0);
+  });
+
+  it('does not go back to the booking form once the booking is made', async () => {
+    await login();
+    await openApp('/services/tap-leaking');
+    await clickButton(/select slot & book/i);
+    await reviewAndBook('₹129');
+    await clickButton('Browser back');
+    expect(await screen.findByRole('button', { name: /select slot & book/i })).toBeInTheDocument();
+    expect(screen.getByTestId('path')).toHaveTextContent('/services/tap-leaking');
+    expect((await apiRequest('/bookings')).data).toHaveLength(3);
   });
 
   it('keeps the chosen number of sofa seats', async () => {
