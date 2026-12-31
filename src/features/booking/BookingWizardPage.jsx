@@ -26,6 +26,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import toast from 'react-hot-toast';
 import { ServiceSpotIllustration } from '../../components/illustrations/ServiceSpotIllustration';
 import { stepSlide } from '../../lib/motion';
+import { LocationNotice } from '../../components/location/LocationNotice';
 import { describeGeoError, getCurrentCoords, reverseGeocode } from '../../lib/geolocation';
 
 export function BookingWizardPage() {
@@ -274,7 +275,7 @@ export function BookingWizardPage() {
               {currentStep === 2 && (
                 <Card className="border-neutral-200/90 shadow-sm">
                   <CardContent className="p-6 sm:p-8 space-y-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
                       <div>
                         <h2 className="text-lg font-bold text-neutral-900">
                           Step 2: Address and notes
@@ -305,6 +306,7 @@ export function BookingWizardPage() {
                           </Button>
                         )}
                       </div>
+                      <LocationNotice className="sm:basis-full sm:text-right" />
                     </div>
 
                     {addressesLoad.error && (

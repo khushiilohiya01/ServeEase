@@ -16,6 +16,7 @@ import {
 } from '../../data/locationsData';
 import { describeDetectedArea, describeGeoError, detectServiceArea } from '../../lib/geolocation';
 import toast from 'react-hot-toast';
+import { LocationNotice } from './LocationNotice';
 
 export function LocationModal({ isOpen, onClose }) {
   useEffect(() => {
@@ -185,6 +186,18 @@ function LocationModalContent({ onClose }) {
               {isDetecting ? 'Finding your location...' : 'Use my current location'}
             </span>
           </button>
+
+          <div className="mt-2 text-center">
+            <LocationNotice />
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[11px] text-[#173D32] underline"
+            >
+              © OpenStreetMap contributors
+            </a>
+          </div>
 
           {geoError && (
             <div className="mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2">

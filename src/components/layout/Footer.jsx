@@ -199,7 +199,7 @@ export function Footer() {
                   onClick={() =>
                     openLegalModal(
                       'Privacy & Security Policy',
-                      'This is a demo project. Your account, addresses and bookings are saved in this browser, not on a server. If you allow location access, your coordinates are sent to OpenStreetMap to find your area.'
+                      'This is a demo project. Your account, addresses and bookings are saved in this browser, not on a server. If you choose to use your location, your coordinates are sent to OpenStreetMap to find your area or address.'
                     )
                   }
                   className="hover:text-white transition-colors block py-0.5 text-left cursor-pointer"

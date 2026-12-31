@@ -20,6 +20,7 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { Modal } from '../../components/ui/Modal';
 import { Skeleton } from '../../components/ui/Skeleton';
 import toast from 'react-hot-toast';
+import { LocationNotice } from '../../components/location/LocationNotice';
 import { describeGeoError, getCurrentCoords, reverseGeocode } from '../../lib/geolocation';
 
 const newAddressForm = () => ({
@@ -295,7 +296,7 @@ export function ProfilePage() {
         description="Save a home or office you book for often."
       >
         <form onSubmit={handleSaveAddress} className="space-y-4 pt-2" noValidate>
-          <div className="flex justify-end">
+          <div className="flex flex-col items-end gap-1.5">
             <Button
               type="button"
               variant="outline"
@@ -306,6 +307,7 @@ export function ProfilePage() {
             >
               Use My Current Location
             </Button>
+            <LocationNotice className="text-right" />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
