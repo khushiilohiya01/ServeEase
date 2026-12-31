@@ -34,7 +34,7 @@ it('does not start without its settings, and names them only', async () => {
   const [code] = await once(child, 'close');
   expect(code).toBe(1);
   expect(child.output.trim())
-    .toBe('Missing or invalid settings: PORT, CORS_ORIGIN, DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD');
+    .toBe('Missing or invalid settings: PORT, CORS_ORIGIN, JWT_SECRET, DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD');
 });
 
 it.each([

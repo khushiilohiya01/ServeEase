@@ -25,7 +25,7 @@ try {
   stopWithError(`Could not connect to the database: ${err.code}`);
 }
 
-const server = createApp(config).listen(config.port, (err) => {
+const server = createApp({ ...config, pool }).listen(config.port, (err) => {
   if (err) stopWithError(`Could not start the server: ${err.code}`);
   console.log(`Server running on port ${config.port}`);
 });

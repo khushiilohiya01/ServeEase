@@ -6,6 +6,8 @@ const APP_SETTINGS = {
     const origins = text.split(',').map((origin) => origin.trim());
     return origins.every(isOrigin) ? origins : null;
   },
+  // signs the login tokens, so it must be too long to guess
+  JWT_SECRET: (text) => (text.length >= 32 ? text : null),
 };
 
 const DATABASE_SETTINGS = {
@@ -46,7 +48,12 @@ const toDatabaseConfig = (values) => ({
 // Everything the server needs
 export function readConfig(env) {
   const values = readSettings({ ...APP_SETTINGS, ...DATABASE_SETTINGS }, env);
-  return { port: values.PORT, corsOrigins: values.CORS_ORIGIN, database: toDatabaseConfig(values) };
+  return {
+    port: values.PORT,
+    corsOrigins: values.CORS_ORIGIN,
+    jwtSecret: values.JWT_SECRET,
+    database: toDatabaseConfig(values),
+  };
 }
 
 // Only the database part, for scripts and tests that don't start the server
