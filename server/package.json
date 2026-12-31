@@ -10,7 +10,7 @@
     "dev": "node --env-file-if-exists=.env --watch src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js",
     "db:setup": "node --env-file=.env db/setup.js",
-    "test": "vitest run"
+    "test": "node --env-file=.env.test node_modules/vitest/vitest.mjs run"
   },
   "dependencies": {
     "cors": "^2.8.6",
