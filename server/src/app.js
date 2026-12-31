@@ -7,8 +7,10 @@ import { authRouter } from './routes/auth.js';
 import { servicesRouter } from './routes/services.js';
 
 // Builds the app without starting it, so tests can use it directly
-export function createApp({ corsOrigins, jwtSecret, pool }) {
+export function createApp({ corsOrigins, jwtSecret, pool, trustProxy = 0 }) {
   const app = express();
+  // With 0, X-Forwarded-For is ignored, so nobody can fake their address to avoid the limits
+  app.set('trust proxy', trustProxy);
 
   app.use(requestLog);
   app.use(helmet());

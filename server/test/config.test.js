@@ -8,10 +8,15 @@ const DATABASE_CONFIG = { host: 'localhost', port: 3306, database: 'shop', user:
 describe('settings', () => {
   it('reads every setting', () => {
     expect(readConfig(VALID)).toEqual({
-      port: 4000, corsOrigins: ['http://localhost:5173'], jwtSecret: 'x'.repeat(32), database: DATABASE_CONFIG,
+      port: 4000, corsOrigins: ['http://localhost:5173'], jwtSecret: 'x'.repeat(32), trustProxy: 0, database: DATABASE_CONFIG,
     });
     expect(readConfig({ ...VALID, CORS_ORIGIN: 'http://localhost:5173, https://shop.example' }).corsOrigins)
       .toEqual(['http://localhost:5173', 'https://shop.example']);
+  });
+
+  it('trusts no proxy unless TRUST_PROXY says how many', () => {
+    expect(readConfig({ ...VALID, TRUST_PROXY: '' }).trustProxy).toBe(0);
+    expect(readConfig({ ...VALID, TRUST_PROXY: '1' }).trustProxy).toBe(1);
   });
 
   it('can read the database settings alone', () => {
@@ -36,6 +41,8 @@ describe('settings', () => {
     ['CORS_ORIGIN', 'https://shop.example,'],
     ['JWT_SECRET', ''],
     ['JWT_SECRET', 'x'.repeat(31)],
+    ['TRUST_PROXY', 'true'], // would trust every address, even a faked one
+    ['TRUST_PROXY', '-1'],
     ['DB_PORT', 'secret-value'],
     ['DB_HOST', ''],
     ['DB_NAME', ''],

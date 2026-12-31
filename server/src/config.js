@@ -8,6 +8,8 @@ const APP_SETTINGS = {
   },
   // signs the login tokens, so it must be too long to guess
   JWT_SECRET: (text) => (text.length >= 32 ? text : null),
+  // optional: how many proxies the host puts in front of the server
+  TRUST_PROXY: (text) => (/^\d?$/.test(text) ? Number(text) : null),
 };
 
 const DATABASE_SETTINGS = {
@@ -52,6 +54,7 @@ export function readConfig(env) {
     port: values.PORT,
     corsOrigins: values.CORS_ORIGIN,
     jwtSecret: values.JWT_SECRET,
+    trustProxy: values.TRUST_PROXY,
     database: toDatabaseConfig(values),
   };
 }
