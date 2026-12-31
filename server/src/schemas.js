@@ -38,3 +38,42 @@ export const loginBody = z.strictObject({
 export const profileBody = z
   .strictObject({ full_name: fullName.optional(), phone: phone.optional() })
   .refine((body) => Object.keys(body).length > 0, 'Please send a name or phone number to change');
+
+// name is how the message calls the field, and max is the size of its column
+function addressText(name, max) {
+  const message = `Please enter the ${name}`;
+  return z.string(message).trim().min(1, message).max(max, `The ${name} must be ${max} characters or fewer`);
+}
+
+const LINE2_MESSAGE = 'The second address line must be 255 characters or fewer';
+const PIN_MESSAGE = 'Please enter a 6-digit PIN code';
+
+const addressFields = {
+  label: addressText('address label', 50),
+  line1: addressText('street address', 255),
+  line2: z.string(LINE2_MESSAGE).trim().max(255, LINE2_MESSAGE),
+  city: addressText('city', 100),
+  state: addressText('state', 100),
+  postal_code: z.string(PIN_MESSAGE).trim().regex(/^\d{6}$/, PIN_MESSAGE),
+  country: addressText('country', 50),
+};
+
+export const addressBody = z.strictObject({
+  ...addressFields,
+  // the cart's form doesn't ask for these
+  line2: addressFields.line2.default(''),
+  country: addressFields.country.default('India'),
+  is_default: z.boolean('is_default must be true or false').default(false),
+});
+
+export const addressChanges = z
+  .strictObject({
+    ...addressFields,
+    // a default is only ever replaced by choosing another one
+    is_default: z.literal(true, 'To change the default, choose another address as the default'),
+  })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, {
+    message: 'Please send something to change',
+    when: ({ issues }) => issues.length === 0, // an unknown field already has its own message
+  });

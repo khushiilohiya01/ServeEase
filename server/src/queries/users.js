@@ -26,3 +26,10 @@ export async function updateUser(db, id, { full_name = null, phone = null }) {
     [full_name, phone, id]
   );
 }
+
+// Makes other requests that lock the same user wait until this transaction ends.
+// Call it first in the transaction. Returns false if the user no longer exists.
+export async function lockUser(connection, id) {
+  const [rows] = await connection.execute('SELECT id FROM users WHERE id = ? FOR UPDATE', [id]);
+  return rows.length > 0;
+}
