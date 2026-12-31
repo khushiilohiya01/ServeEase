@@ -150,3 +150,19 @@ describe('the profile page shows the default the store saved', () => {
     expect(screen.getByText('12 Hill Road')).toBeInTheDocument();
   });
 });
+
+describe('an address added in the booking form', () => {
+  it.each([
+    ['saved to the address book', ['Save Address to Bookings', 'Review Booking']],
+    ['used without saving it first', ['Review Booking']],
+  ])('does not replace the default when %s', async (_name, buttons) => {
+    await openPage('/booking/tap-leaking');
+    await click('Continue to Address');
+    await click('New Address');
+    fillAddress();
+    for (const name of [...buttons, 'Proceed to Checkout']) await click(name);
+    await screen.findByText('Booked');
+    expect((await apiRequest('/bookings')).data[0].address_snapshot.line1).toBe('12 Hill Road');
+    expect(await defaults()).toEqual(['Home']);
+  });
+});

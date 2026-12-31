@@ -62,7 +62,6 @@ export function BookingWizardPage() {
     line2: '',
     ...getChosenArea(),
     country: 'India',
-    is_default: true,
   }));
 
   const defaultAddress = addresses.find((a) => a.is_default) || addresses[0];
