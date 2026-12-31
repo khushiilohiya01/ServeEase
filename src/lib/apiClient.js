@@ -4,6 +4,9 @@ import { handleMockRequest } from './mock/handleMockRequest';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
+// Without an API, everything is kept in this browser by the mock store
+export const HAS_API = Boolean(BASE_URL);
+
 // These work without a login. As they never send the token, a 401 from them,
 // such as a wrong password, can't be mistaken for an expired login.
 const NO_TOKEN = ['/auth/login', '/auth/register', '/auth/logout'];

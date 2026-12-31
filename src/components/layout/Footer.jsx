@@ -8,6 +8,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { SERVICE_CATEGORIES } from '../../lib/constants';
+import { HAS_API } from '../../lib/apiClient';
 import { useAuth } from '../../context/AuthContext';
 import { ArchitecturalIllustration } from '../home/ArchitecturalIllustration';
 
@@ -20,6 +21,10 @@ const FOOTER_PROMISES = [
   { icon: RotateCcw, label: '30-day rework warranty' },
   { icon: Wallet, label: 'Pay after the job' },
 ];
+
+const WHERE_DATA_IS_SAVED = HAS_API
+  ? "Your account, addresses and bookings are saved in the server's database. Your login, cart and chosen area are kept in this browser."
+  : 'Your account, addresses and bookings are saved in this browser, not on a server.';
 
 export function Footer() {
   const { user, openAuthModal } = useAuth();
@@ -199,7 +204,7 @@ export function Footer() {
                   onClick={() =>
                     openLegalModal(
                       'Privacy & Security Policy',
-                      'This is a demo project. Your account, addresses and bookings are saved in this browser, not on a server. If you choose to use your location, your coordinates are sent to OpenStreetMap to find your area or address.'
+                      `This is a demo project. ${WHERE_DATA_IS_SAVED} If you choose to use your location, your coordinates are sent to OpenStreetMap to find your area or address.`
                     )
                   }
                   className="hover:text-white transition-colors block py-0.5 text-left cursor-pointer"

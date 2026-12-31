@@ -44,7 +44,10 @@ beforeEach(async () => {
   });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 function openApp(path = '/') {
   render(
@@ -104,6 +107,21 @@ it.each([
 
   await click(button);
   await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+});
+
+it.each([
+  ['the mock store', '', /account, addresses and bookings are saved in this browser, not on a server/, /database/],
+  ['an API', 'https://api.example', /account, addresses and bookings are saved in the server's database/, /not on a server/],
+])('says in the privacy policy where data is saved with %s', async (_name, url, expected, wrong) => {
+  vi.stubEnv('VITE_API_BASE_URL', url);
+  vi.resetModules();
+  const { AuthProvider } = await import('../context/AuthContext');
+  const { Footer } = await import('../components/layout/Footer');
+  localStorage.clear(); // logged out, so nothing is asked of the API
+  render(<MemoryRouter><AuthProvider><Footer /></AuthProvider></MemoryRouter>);
+  await click('Privacy Policy');
+  expect(await screen.findByText(expected)).toHaveTextContent(/your coordinates are sent to OpenStreetMap/);
+  expect(screen.queryByText(wrong)).not.toBeInTheDocument();
 });
 
 it('says in the privacy policy that this is the user’s choice', async () => {
