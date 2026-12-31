@@ -125,6 +125,14 @@ describe('when the login has expired', () => {
     expect(screen.getAllByRole('status').map((toast) => toast.textContent)).toEqual([EXPIRED]);
   });
 
+  it.each([['Delete address'], ['Set Default']])('shows no second message from "%s" in the profile', async (name) => {
+    answers['GET /addresses'] = () => ok([{ id: 1, label: 'Office', line1: '7 Lake View', is_default: false }]);
+    await openApp('/profile');
+    fireEvent.click(await screen.findByRole('button', { name }));
+    await loginForm();
+    expect(screen.getAllByRole('status').map((toast) => toast.textContent)).toEqual([EXPIRED]);
+  });
+
   it('stays on a public page and keeps the cart', async () => {
     await openApp('/services?q=tap');
     await screen.findByText('Public /services?q=tap Rahul Sharma');

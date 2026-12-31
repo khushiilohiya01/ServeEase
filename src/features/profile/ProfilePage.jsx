@@ -124,8 +124,8 @@ export function ProfilePage() {
       setAddresses((prev) => prev.filter((a) => a.id !== id));
       retry();
       toast.success('Address removed.');
-    } catch {
-      toast.error('Could not remove address');
+    } catch (err) {
+      showError(err, 'Could not remove address');
     }
   };
 
@@ -137,8 +137,8 @@ export function ProfilePage() {
       });
       retry();
       toast.success('Default address updated.');
-    } catch {
-      toast.error('Could not update default address');
+    } catch (err) {
+      showError(err, 'Could not update default address');
     }
   };
 
